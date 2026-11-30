@@ -35,6 +35,8 @@ engine = create_engine(
 _ADDED_COLUMNS: dict[str, tuple[str, object]] = {
     "completed": ("BOOLEAN", False),
     "moves_at_completion": ("INTEGER", None),
+    # Pieces the player had when they solved the level (issue #136).
+    "pieces_at_completion": ("INTEGER", None),
 }
 
 # Columns renamed after the initial release — {old_name: new_name}. The original

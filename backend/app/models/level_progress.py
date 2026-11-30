@@ -39,6 +39,10 @@ class LevelProgress(LevelProgressBase, table=True):
     # analytics can report how many moves it took players to solve each level
     # (issue #89). None until the level is completed.
     moves_at_completion: int | None = Field(default=None, ge=0)
+    # Number of separate pieces the player had in play when they first solved the
+    # level, captured at that moment (issue #136). With unlimited cutting, piece
+    # count is a lever on difficulty worth tracking. None until completed.
+    pieces_at_completion: int | None = Field(default=None, ge=0)
     updated_at: datetime = Field(default_factory=_utcnow)
 
 
@@ -53,6 +57,8 @@ class LevelCompletion(SQLModel):
     level_id: int
     # Moves the player took to reach completion (optional; best-effort).
     move_count: int | None = Field(default=None, ge=0)
+    # Separate pieces the player had when they solved it (optional; best-effort).
+    piece_count: int | None = Field(default=None, ge=0)
 
 
 class LevelProgressRead(LevelProgressBase):
@@ -61,6 +67,7 @@ class LevelProgressRead(LevelProgressBase):
     id: int
     completed: bool
     moves_at_completion: int | None
+    pieces_at_completion: int | None
     updated_at: datetime
 
 
@@ -73,6 +80,16 @@ class LevelCompletionStat(SQLModel):
     # Average moves taken by players who completed this level, rounded to one
     # decimal. None when nobody has completed it (or no move data was sent).
     avg_moves_to_complete: float | None = None
+    # Raw list of moves-at-completion across every player who completed this
+    # level (ascending), so the analytics page can draw a per-level histogram
+    # of solve difficulty (issue #135). Empty when nobody has completed it.
+    move_distribution: list[int] = Field(default_factory=list)
+    # Average separate pieces players had when they solved this level, rounded to
+    # one decimal. None when nobody has completed it (or no piece data was sent).
+    avg_pieces_at_completion: float | None = None
+    # Raw list of pieces-at-completion across every player who solved this level
+    # (ascending), for the per-level pieces histogram (issue #136).
+    piece_distribution: list[int] = Field(default_factory=list)
 
 
 class CompletionAnalytics(SQLModel):

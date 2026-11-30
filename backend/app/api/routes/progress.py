@@ -72,13 +72,19 @@ def complete_level(
             level_id=payload.level_id,
             completed=True,
             moves_at_completion=payload.move_count,
+            pieces_at_completion=payload.piece_count,
         )
     else:
         existing.completed = True
-        # Record moves only on the first completion so the stat reflects how
-        # many moves it took to *first* solve the level, not a later replay.
+        # Record moves/pieces only on the first completion so the stats reflect
+        # the *first* solve, not a later replay.
         if existing.moves_at_completion is None and payload.move_count is not None:
             existing.moves_at_completion = payload.move_count
+        if (
+            existing.pieces_at_completion is None
+            and payload.piece_count is not None
+        ):
+            existing.pieces_at_completion = payload.piece_count
         existing.updated_at = datetime.now(timezone.utc)
         row = existing
 
