@@ -32,7 +32,6 @@ function MathematicalToolsGrid() {
           <ToolWrapper>
             <ToolConnection>Distributive Property</ToolConnection>
             <ToolCard>
-              <Tag>Coming Soon</Tag>
               <ToolIcon>
                 <AnimatedToolPiece tool="cut" label="Cut" />
               </ToolIcon>
@@ -44,7 +43,6 @@ function MathematicalToolsGrid() {
           <ToolWrapper>
             <ToolConnection>Distributive Property</ToolConnection>
             <ToolCard>
-              <Tag>Coming Soon</Tag>
               <ToolIcon>
                 <AnimatedToolPiece tool="combine" label="Combine" />
               </ToolIcon>
@@ -145,20 +143,6 @@ const ToolCard = styled.div`
   &:hover {
     transform: translateY(-3px);
   }
-`;
-
-const Tag = styled.div`
-  position: absolute;
-  top: 10px;
-  right: 10px;
-  background: hsl(185, 78%, 86%);
-  color: black;
-  padding: 4px 8px;
-  border-radius: 12px;
-  font-size: 0.7rem;
-  font-weight: bold;
-  text-transform: uppercase;
-  letter-spacing: 0.5px;
 `;
 
 const ToolIcon = styled.div`

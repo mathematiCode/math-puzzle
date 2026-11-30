@@ -34,7 +34,6 @@ function MathematicalToolsRow() {
           </ToolWrapper>
           <ToolWrapper>
             <ToolCard>
-              <Tag>Coming Soon</Tag>
               <ToolIcon>
                 <AnimatedLottieIcon animationData={cutAnimation} size={45} />
               </ToolIcon>
@@ -43,7 +42,6 @@ function MathematicalToolsRow() {
           </ToolWrapper>
           <ToolWrapper>
             <ToolCard>
-              <Tag>Coming Soon</Tag>
               <ToolIcon>
                 <AnimatedLottieIcon
                   animationData={combineAnimation}
@@ -140,19 +138,6 @@ const ToolTitle = styled.h4`
   color: #007571;
   font-size: 0.85rem;
   margin-bottom: 0.3rem;
-`;
-
-const Tag = styled.p`
-  top: 5px;
-  right: -10px;
-  position: relative;
-  background: hsl(185, 78%, 86%);
-  color: black;
-  padding: 2px 6px;
-  border-radius: 12px;
-  font-size: 0.6rem;
-  font-weight: bold;
-  text-transform: uppercase;
 `;
 
 export default MathematicalToolsRow;

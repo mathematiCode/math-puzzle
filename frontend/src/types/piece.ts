@@ -4,6 +4,13 @@ export type PieceKind = 'puzzle' | 'sample';
 export type CutAxis = 'vertical' | 'horizontal';
 
 /**
+ * How two pieces join when combined:
+ * - 'horizontal' places them side by side (requires equal heights) -> wider piece.
+ * - 'vertical' stacks them top/bottom (requires equal widths) -> taller piece.
+ */
+export type CombineOrientation = 'horizontal' | 'vertical';
+
+/**
  * A whole-number cut of a piece. `offset` is the number of units from the left
  * (vertical axis) or top (horizontal axis) at which to divide, so it must be an
  * integer in the range 1..(side length - 1).

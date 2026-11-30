@@ -13,6 +13,11 @@ export interface PiecesInPlayContextType {
   movePiece: (pieceId: string, newLocation: string | null) => void;
   updateDimensions: (pieceId: string, width: number, height: number) => void;
   splitPiece: (parentId: string, childA: Piece, childB: Piece) => void;
+  combinePieces: (
+    stationaryId: string,
+    draggedId: string,
+    combined: Piece
+  ) => void;
   resetPieces: () => void;
   setPiecesForNewLevel: (newPieces?: Piece[]) => void;
   setPieceStability: (pieceId: string, isStable: boolean) => void;
@@ -88,6 +93,28 @@ export function PiecesInPlayProvider({
     });
   }
 
+  // Merge two tray pieces into one: replace the stationary (target) piece in
+  // place with the combined piece so it keeps that slot in the tray, and drop
+  // the dragged piece. The combined piece is precomputed by createCombinedPiece.
+  // Inverse of splitPiece. Functional update form so it composes with the other
+  // mutators fired in the same drag-end handler.
+  function combinePieces(
+    stationaryId: string,
+    draggedId: string,
+    combined: Piece
+  ) {
+    setPiecesInPlay(prevPieces => {
+      const index = prevPieces.findIndex(piece => piece.id === stationaryId);
+      if (index === -1) {
+        console.error('Piece not found');
+        return prevPieces;
+      }
+      return prevPieces
+        .map(piece => (piece.id === stationaryId ? combined : piece))
+        .filter(piece => piece.id !== draggedId);
+    });
+  }
+
   function resetPieces() {
     try {
       setPiecesInPlay(createInitialPieces(currentLevel));
@@ -132,6 +159,7 @@ export function PiecesInPlayProvider({
         movePiece,
         updateDimensions,
         splitPiece,
+        combinePieces,
         resetPieces,
         setPiecesForNewLevel,
         setPieceStability,

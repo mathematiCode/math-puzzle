@@ -1,4 +1,4 @@
-import { Cut, CutAxis, Piece } from '../../types/piece';
+import { CombineOrientation, Cut, CutAxis, Piece } from '../../types/piece';
 import levels from '../levels.json' with { type: 'json' };
 import { colors } from '../../CONSTANTS';
 import { convertLocationToXAndY } from './utilities';
@@ -115,6 +115,60 @@ export function createSplitPieces(parent: Piece, cut: Cut): [Piece, Piece] {
     location: bLocation,
   };
   return [childA, childB];
+}
+
+/**
+ * Whether two pieces can be combined into a single rectangle along the given
+ * orientation. Combining is a tray-only operation: both pieces must be playable
+ * puzzle pieces sitting in the tray (location null). To form a clean rectangle
+ * the edge they join along must match: side-by-side needs equal heights,
+ * stacked needs equal widths.
+ */
+export function canCombine(
+  a: Piece,
+  b: Piece,
+  orientation: CombineOrientation
+): boolean {
+  if (a.kind !== 'puzzle' || b.kind !== 'puzzle') return false;
+  if (a.location != null || b.location != null) return false;
+  return orientation === 'horizontal'
+    ? a.height === b.height
+    : a.width === b.width;
+}
+
+/**
+ * Combine two tray pieces into one. `stationary` is the piece being combined
+ * into (the target); `dragged` is the piece brought to it. The result inherits
+ * the stationary piece's color, rotation and order path (so it keeps the
+ * stationary piece's slot in the tray), gets a fresh unique id, and stays in
+ * the tray. A horizontal combine yields width (wS + wD) x hS; a vertical combine
+ * yields wS x (hS + hD). Callers should guard with canCombine first.
+ */
+export function createCombinedPiece(
+  stationary: Piece,
+  dragged: Piece,
+  orientation: CombineOrientation
+): Piece {
+  const size =
+    orientation === 'horizontal'
+      ? {
+          width: stationary.width + dragged.width,
+          height: stationary.height,
+        }
+      : {
+          width: stationary.width,
+          height: stationary.height + dragged.height,
+        };
+  return {
+    ...size,
+    id: generatePieceId(),
+    order: stationary.order,
+    kind: 'puzzle',
+    location: null,
+    color: stationary.color,
+    isRotated: stationary.isRotated,
+    isStable: true,
+  };
 }
 
 export function createSamplePiece(): Piece {
