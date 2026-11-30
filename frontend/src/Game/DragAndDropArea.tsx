@@ -29,6 +29,7 @@ import {
   CombineCandidate,
   PieceRect,
 } from './utils/combineDetection';
+import { registerCombineFade } from './utils/combineAnimation';
 import Hotjar from '@hotjar/browser';
 import { useBoardSquares } from '../context/BoardSquares';
 import { getNewValidLocation } from './utils/getNewValidLocation';
@@ -44,7 +45,7 @@ interface DragAndDropAreaProps {
   setIsRotating: (isRotating: boolean) => void;
   setPreviewLocation: (location: string | null) => void;
   setReturningPieceId: (id: string | null) => void;
-  setCombineCandidate: (candidate: CombineCandidate | null) => void;
+  combineCandidateRef: React.MutableRefObject<CombineCandidate | null>;
 }
 
 function DragAndDropArea({
@@ -54,7 +55,7 @@ function DragAndDropArea({
   setIsRotating,
   setPreviewLocation,
   setReturningPieceId,
-  setCombineCandidate,
+  combineCandidateRef,
 }: DragAndDropAreaProps) {
   const { setSelectedPiece } = useSelectedPiece();
   const { piecesInPlay, movePiece, setPieceStability, combinePieces } =
@@ -63,13 +64,13 @@ function DragAndDropArea({
   // mid-drag — a picked-up piece is hidden with visibility, keeping its box), so
   // combine detection can measure the dragged piece against its neighbours.
   const trayRectsRef = useRef<PieceRect[]>([]);
-  // The latest combine candidate, mirrored in a ref so drag-end reads it without
-  // a stale-closure of the preview state.
-  const combineCandidateRef = useRef<CombineCandidate | null>(null);
+  // The latest combine candidate lives in a ref (shared with GameInterface's
+  // DragOverlay snap modifier) so both drag-end and the per-frame snap read it
+  // without a re-render: the dragged piece snaps flush to the target as a live
+  // indicator, so no separate preview element is needed.
 
   function clearCombineCandidate() {
     combineCandidateRef.current = null;
-    setCombineCandidate(null);
   }
   const { updateStabilityAllPieces } = usePieceStabilitySetter();
   const {
@@ -189,7 +190,7 @@ function DragAndDropArea({
 
   // Live combine detection while a tray piece is dragged near another tray
   // piece. onDragMove fires continuously (unlike onDragOver, which only fires on
-  // over-changes), so it's the right place to keep the combine preview in sync.
+  // over-changes), so it's the right place to keep the snap target in sync.
   // Board placement always wins: when the piece is over a board square we clear
   // any combine candidate.
   const handleDragMove = (event: DragMoveEvent) => {
@@ -204,7 +205,9 @@ function DragAndDropArea({
       if (combineCandidateRef.current) clearCombineCandidate();
       return;
     }
-    const candidate = findCombineCandidate(
+    // The candidate is read every frame by the DragOverlay snap modifier, so we
+    // just keep the ref current — no React state / re-render involved.
+    combineCandidateRef.current = findCombineCandidate(
       piece,
       {
         left: draggedRect.left,
@@ -214,15 +217,6 @@ function DragAndDropArea({
       },
       trayRectsRef.current
     );
-    const prev = combineCandidateRef.current;
-    const changed =
-      prev?.targetId !== candidate?.targetId ||
-      prev?.orientation !== candidate?.orientation ||
-      prev?.side !== candidate?.side;
-    if (changed) {
-      combineCandidateRef.current = candidate;
-      setCombineCandidate(candidate);
-    }
   };
 
   // Show a translucent preview of where the piece would land as it is dragged
@@ -282,6 +276,18 @@ function DragAndDropArea({
       const target = piecesInPlay.find(p => p.id === candidate.targetId);
       if (target && canCombine(target, piece, candidate.orientation)) {
         const combined = createCombinedPiece(target, piece, candidate.orientation);
+        // Paint the dragged piece's half in its own colour for a beat, then let
+        // it fade into the stationary colour (consumed on the new piece's mount).
+        const fraction =
+          candidate.orientation === 'horizontal'
+            ? piece.width / combined.width
+            : piece.height / combined.height;
+        registerCombineFade(combined.id, {
+          color: piece.color,
+          orientation: candidate.orientation,
+          side: candidate.side,
+          fraction,
+        });
         combinePieces(target.id, piece.id, combined);
         setSelectedPiece(combined);
         incrementMoves(currentLevel);

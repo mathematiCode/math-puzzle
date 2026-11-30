@@ -1,5 +1,5 @@
 // @ts-nocheck
-import { useState, useLayoutEffect } from 'react';
+import { useState, useLayoutEffect, useEffect } from 'react';
 import { useDraggable } from '@dnd-kit/core';
 import Rectangle from '../Rectangle';
 import ActionsToolbarPopover from '../ActionsToolbar/ActionsToolbarPopover';
@@ -11,6 +11,7 @@ import { usePiecesInPlay } from '../../context/PiecesInPlay';
 import { Piece } from '../../types/piece';
 import { pieceTestId } from '../utils/piece';
 import { consumeSplitOrigin, hasSplitOrigin } from '../utils/splitAnimation';
+import { consumeCombineFade, peekCombineFade } from '../utils/combineAnimation';
 import styled from 'styled-components';
 import { mergeRefs } from '@chakra-ui/react';
 import Hotjar from '@hotjar/browser';
@@ -78,6 +79,17 @@ const InitialPuzzlePiece = ({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
+  // If this piece was just produced by a combine, briefly paint the dragged
+  // half in its original colour, then fade it into this (stationary) piece's
+  // colour — so the merge reads as "two became one" instead of snapping to one.
+  // Peeked at mount (pure), consumed once in an effect, and removed when done.
+  const [combineFade] = useState(() => peekCombineFade(piece.id));
+  const [fadeDone, setFadeDone] = useState(false);
+  useEffect(() => {
+    consumeCombineFade(piece.id);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
   function handlePieceSelected() {
     setSelectedPiece(piece);
     setActivePiece(piece);
@@ -133,6 +145,16 @@ const InitialPuzzlePiece = ({
           isSelected={isSelected}
           isExample={isExample}
         />
+        {combineFade && !fadeDone ? (
+          <CombineColorFade
+            data-testid="combine-color-fade"
+            style={{
+              backgroundColor: combineFade.color,
+              ...combineFadeRegion(combineFade),
+            }}
+            onAnimationEnd={() => setFadeDone(true)}
+          />
+        ) : null}
       </InitialPieceWrapper>
     </ActionsToolbarPopover>
     {cuttingPieceId === piece.id ? (
@@ -144,12 +166,49 @@ const InitialPuzzlePiece = ({
 
 export const InitialPieceWrapper = styled(motion.button)`
   visibility: ${({ isDragging }) => (isDragging ? 'hidden' : 'visible')};
+  position: relative;
   border: none;
   z-index: 2;
   border: 2px solid black;
   margin: 0;
   &:active {
     cursor: grab;
+  }
+`;
+
+// How long the merged piece shows both colours before the dragged half fades.
+const COMBINE_FADE_HOLD_MS = 450;
+const COMBINE_FADE_MS = 650;
+
+// The half of the combined piece the dragged piece became, as absolute CSS
+// insets (percentages of the piece) so the colour overlay covers exactly it.
+function combineFadeRegion(fade) {
+  const size = `${fade.fraction * 100}%`;
+  if (fade.orientation === 'horizontal') {
+    return fade.side === 'end'
+      ? { top: 0, bottom: 0, right: 0, width: size }
+      : { top: 0, bottom: 0, left: 0, width: size };
+  }
+  return fade.side === 'end'
+    ? { left: 0, right: 0, bottom: 0, height: size }
+    : { left: 0, right: 0, top: 0, height: size };
+}
+
+const CombineColorFade = styled.div`
+  position: absolute;
+  pointer-events: none;
+  z-index: 3;
+  animation: combineColorFade ${COMBINE_FADE_HOLD_MS + COMBINE_FADE_MS}ms ease-in
+    forwards;
+
+  @keyframes combineColorFade {
+    0%,
+    ${(COMBINE_FADE_HOLD_MS / (COMBINE_FADE_HOLD_MS + COMBINE_FADE_MS)) * 100}% {
+      opacity: 1;
+    }
+    100% {
+      opacity: 0;
+    }
   }
 `;
 

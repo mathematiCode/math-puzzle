@@ -35,23 +35,33 @@ test.describe('combine tool', () => {
     const b = await dragged.boundingBox();
     if (!a || !b) throw new Error('missing bounding boxes');
 
-    // Grab the dragged piece at its centre and bring that centre flush to the
-    // right edge of the stationary piece (vertically aligned) so they form a
-    // 6x3 rectangle: heights match, so a side-by-side combine is valid.
+    // Grab the dragged piece at its centre and aim just PAST flush-right of the
+    // stationary piece (offset a few px in both axes, within the snap range) so
+    // the two form a 6x3 rectangle: heights match, so side-by-side is valid.
     const startX = b.x + b.width / 2;
     const startY = b.y + b.height / 2;
-    const endX = a.x + a.width + b.width / 2;
-    const endY = a.y + a.height / 2;
+    const endX = a.x + a.width + b.width / 2 + 10; // 10px short of touching
+    const endY = a.y + a.height / 2 + 8; // 8px of vertical misalignment
 
     await page.mouse.move(startX, startY);
     await page.mouse.down();
     await page.mouse.move(startX + 30, startY + 30, { steps: 5 }); // activate dnd-kit
     await page.mouse.move(endX, endY, { steps: 20 });
 
-    // The snap-flush combine indicator should be showing before we drop.
-    await expect(page.getByTestId('combine-preview')).toBeVisible();
+    // The dragged piece should magnet-SNAP flush to the target even though the
+    // cursor is offset: the overlay's top-left lands at the target's top-right,
+    // not under the cursor.
+    const overlay = page.getByTestId('drag-overlay');
+    await expect(overlay).toBeVisible();
+    const o = await overlay.boundingBox();
+    if (!o) throw new Error('missing overlay box');
+    expect(Math.abs(o.x - (a.x + a.width))).toBeLessThanOrEqual(4);
+    expect(Math.abs(o.y - a.y)).toBeLessThanOrEqual(4);
 
     await page.mouse.up();
+
+    // The merged piece briefly shows both colours before the dragged half fades.
+    await expect(page.getByTestId('combine-color-fade')).toBeVisible();
 
     // One fewer tray piece, and a 6x3 piece now exists keeping the stationary
     // piece's order path ("2").
@@ -89,12 +99,10 @@ test.describe('combine tool', () => {
     await page.mouse.move(startX + 30, startY + 30, { steps: 5 });
     await page.mouse.move(endX, endY, { steps: 20 });
 
-    // No valid edge -> no glow (that absence is the "can't combine" signal).
-    await expect(page.getByTestId('combine-preview')).toHaveCount(0);
-
     await page.mouse.up();
 
-    // Both pieces remain; nothing merged.
+    // Nothing merged: both pieces remain and no colour-fade overlay appears.
+    await expect(page.getByTestId('combine-color-fade')).toHaveCount(0);
     await expect
       .poll(async () => (await trayPieces(page)).length)
       .toBe(before.length);

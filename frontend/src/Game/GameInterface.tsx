@@ -1,9 +1,8 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useRef, useCallback } from 'react';
 import levels from './levels.json' with { type: 'json' };
 import InitialPuzzlePiece from './PuzzlePieces/InitialPuzzlePiece';
 import PieceOverlay from './PuzzlePieces/PieceOverlay';
 import PiecePreview from './PuzzlePieces/PiecePreview';
-import CombinePreview from './PuzzlePieces/CombinePreview';
 import { CombineCandidate } from './utils/combineDetection';
 import Board from './Board/Board';
 import PlacedPieces from './PlacedPieces';
@@ -13,6 +12,7 @@ import LevelCompleteModal from './LevelComplete';
 import { motion } from 'motion/react';
 import styled from 'styled-components';
 import { DragOverlay } from '@dnd-kit/core';
+import type { Modifier } from '@dnd-kit/core';
 import { Lock, RotateCcw } from 'lucide-react';
 import { useCurrentLevel } from '../context/CurrentLevel';
 import { useGameProgress } from '../context/GameProgress';
@@ -33,10 +33,43 @@ function Game() {
   // after being dropped there. While a piece is "returning" we keep its real
   // node hidden so only the animated DragOverlay copy is visible (issue #84).
   const [returningPieceId, setReturningPieceId] = useState<string | null>(null);
-  // The tray piece (and orientation) the dragged piece would combine with right
-  // now, or null. Drives the snap-flush combine preview (issue #40).
-  const [combineCandidate, setCombineCandidate] =
-    useState<CombineCandidate | null>(null);
+  // The tray piece (and orientation/side) the dragged piece would combine with
+  // right now, or null. Written by DragAndDropArea's live detection and read
+  // each frame by the DragOverlay snap modifier below, so the dragged piece
+  // visibly snaps flush to the target as the combine indicator (issue #40).
+  const combineCandidateRef = useRef<CombineCandidate | null>(null);
+
+  // Snap the dragged piece's overlay flush against the combine target instead of
+  // letting it follow the cursor, so the two pieces click together like magnets.
+  // Only engages while a valid combine candidate exists; otherwise it returns the
+  // cursor-follow transform untouched. Applied to the DragOverlay (not the
+  // DndContext), so collision detection still tracks the real cursor position.
+  const combineSnapModifier = useCallback<Modifier>(
+    ({ transform, draggingNodeRect }) => {
+      const candidate = combineCandidateRef.current;
+      if (!candidate || !draggingNodeRect) return transform;
+      const targetNode = document.querySelector<HTMLElement>(
+        `[data-piece-id="${candidate.targetId}"]`
+      );
+      if (!targetNode) return transform;
+      const t = targetNode.getBoundingClientRect();
+      let left: number;
+      let top: number;
+      if (candidate.orientation === 'horizontal') {
+        top = t.top;
+        left = candidate.side === 'end' ? t.right : t.left - draggingNodeRect.width;
+      } else {
+        left = t.left;
+        top = candidate.side === 'end' ? t.bottom : t.top - draggingNodeRect.height;
+      }
+      return {
+        ...transform,
+        x: left - draggingNodeRect.left,
+        y: top - draggingNodeRect.top,
+      };
+    },
+    []
+  );
   const { gameProgress, isLevelCompleted, setModalShown } = useGameProgress();
  // const { handleLevelCheck } = useLevelCompletion();
   const { piecesInPlay } = usePiecesInPlay();
@@ -73,7 +106,7 @@ function Game() {
         setIsRotating={setIsRotating}
         setPreviewLocation={setPreviewLocation}
         setReturningPieceId={setReturningPieceId}
-        setCombineCandidate={setCombineCandidate}
+        combineCandidateRef={combineCandidateRef}
           >
         <PiecesContainer data-testid='pieces-container' $currentLevel={currentLevel} $isRotating={isRotating} key={currentLevel}>
           {piecesInPlay.map((piece: Piece) => {
@@ -130,14 +163,9 @@ function Game() {
             </LockBadge>
           ) : null}
               </BoardWrapper>
-        {activePiece && combineCandidate && !isRotating ? (
-          <CombinePreview
-            candidate={combineCandidate}
-            draggedPiece={activePiece}
-          />
-        ) : null}
         {activePiece && !isRotating ? (
           <DragOverlay
+            modifiers={[combineSnapModifier]}
             dropAnimation={{
               duration: RETURN_TO_CONTAINER_DURATION,
               easing: 'ease',
