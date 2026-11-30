@@ -9,6 +9,31 @@ import { getLevelIds } from '../Game/utils/getLevelsArray';
 
 type Status = 'loading' | 'ready' | 'error';
 
+/** One bar of a moves histogram: a move-count bucket and how many players fell in it. */
+type HistogramBin = { label: string; count: number };
+
+/**
+ * Bucket a list of per-player move counts into at most `maxBins` contiguous
+ * bins for a compact histogram. Returns one bin per distinct value when the
+ * range is small, otherwise equal-width buckets spanning [min, max].
+ */
+function buildHistogram(values: number[], maxBins = 5): HistogramBin[] {
+  if (values.length === 0) return [];
+  const min = Math.min(...values);
+  const max = Math.max(...values);
+  if (min === max) return [{ label: `${min}`, count: values.length }];
+
+  const span = max - min + 1;
+  const binWidth = Math.ceil(span / Math.min(maxBins, span));
+  const bins: HistogramBin[] = [];
+  for (let start = min; start <= max; start += binWidth) {
+    const end = Math.min(start + binWidth - 1, max);
+    const count = values.filter(v => v >= start && v <= end).length;
+    bins.push({ label: binWidth === 1 ? `${start}` : `${start}–${end}`, count });
+  }
+  return bins;
+}
+
 /** A level's display position plus its stats, resolved by stable level id. */
 type LevelRow = {
   displayNumber: number; // 1-based position in the current level order
@@ -59,6 +84,9 @@ function Secret() {
       started_count: 0,
       completed_count: 0,
       avg_moves_to_complete: null,
+      move_distribution: [],
+      avg_pieces_at_completion: null,
+      piece_distribution: [],
     },
   }));
 
@@ -164,9 +192,97 @@ function Secret() {
               );
             })}
           </Chart>
+
+          <SectionHeading>Moves to solve, per level</SectionHeading>
+          <SectionHint>
+            Each square is one level. The bars show how many moves it took the
+            players who solved it — taller bars mean more players landed in that
+            move range.
+          </SectionHint>
+          <HistogramGrid
+            rows={rows}
+            valuesOf={stats => stats.move_distribution}
+            noun="moves"
+          />
+
+          <SectionHeading>Pieces when solved, per level</SectionHeading>
+          <SectionHint>
+            How many separate pieces players ended up with when they solved each
+            level. With unlimited cutting, more smaller pieces can be easier than
+            fewer big ones — this shows how players actually split them.
+          </SectionHint>
+          <HistogramGrid
+            rows={rows}
+            valuesOf={stats => stats.piece_distribution}
+            noun="pieces"
+          />
         </>
       )}
     </Page>
+  );
+}
+
+/**
+ * Grid of per-level mini-histograms (one square per level) over some completion
+ * metric — `valuesOf` picks the per-player value list (moves or pieces) out of
+ * each level's stats, and `noun` labels it.
+ */
+function HistogramGrid({
+  rows,
+  valuesOf,
+  noun,
+}: {
+  rows: LevelRow[];
+  valuesOf: (stats: LevelCompletionStat) => number[];
+  noun: string;
+}) {
+  return (
+    <DistGrid>
+      {rows.map(({ displayNumber, levelId, stats }) => {
+        const values = valuesOf(stats);
+        const bins = buildHistogram(values);
+        const maxCount = Math.max(1, ...bins.map(b => b.count));
+        const solved = values.length;
+        const min = solved ? Math.min(...values) : 0;
+        const max = solved ? Math.max(...values) : 0;
+        return (
+          <DistCard key={levelId}>
+            <DistHead>
+              <DistLevel>Level {displayNumber}</DistLevel>
+              <DistId>ID {levelId}</DistId>
+            </DistHead>
+            {solved === 0 ? (
+              <DistEmpty>No completions yet</DistEmpty>
+            ) : (
+              <>
+                <Histo>
+                  {bins.map((bin, i) => (
+                    <HistoCol
+                      key={i}
+                      title={`${bin.label} ${noun}: ${bin.count} player${
+                        bin.count === 1 ? '' : 's'
+                      }`}
+                    >
+                      <HistoCount>{bin.count}</HistoCount>
+                      <HistoBar
+                        style={{ height: `${(bin.count / maxCount) * 100}%` }}
+                      />
+                      <HistoTick>{bin.label}</HistoTick>
+                    </HistoCol>
+                  ))}
+                </Histo>
+                <DistFoot>
+                  {solved} solved ·{' '}
+                  {min === max
+                    ? `${min} ${noun}`
+                    : `${min}–${max} ${noun}`}
+                </DistFoot>
+              </>
+            )}
+          </DistCard>
+        );
+      })}
+    </DistGrid>
   );
 }
 
@@ -363,4 +479,116 @@ const Moves = styled.div`
     grid-column: 2;
     text-align: left;
   }
+`;
+
+const SectionHeading = styled.h2`
+  color: ${TEAL};
+  font-size: 1.4rem;
+  margin: 40px 0 4px;
+`;
+
+const SectionHint = styled.p`
+  color: #777;
+  font-size: 0.9rem;
+  line-height: 1.5;
+  margin: 0 0 20px;
+  max-width: 620px;
+`;
+
+const DistGrid = styled.div`
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(160px, 1fr));
+  gap: 16px;
+`;
+
+const DistCard = styled.div`
+  background: white;
+  border-radius: 12px;
+  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.08);
+  padding: 14px 14px 10px;
+  display: flex;
+  flex-direction: column;
+`;
+
+const DistHead = styled.div`
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 10px;
+`;
+
+const DistLevel = styled.span`
+  font-size: 0.95rem;
+  font-weight: 600;
+  color: #444;
+`;
+
+const DistId = styled.span`
+  font-size: 0.68rem;
+  font-weight: 500;
+  color: #9aa;
+  letter-spacing: 0.02em;
+`;
+
+const DistEmpty = styled.div`
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  height: 96px;
+  color: #b5bcbc;
+  font-size: 0.8rem;
+  font-style: italic;
+`;
+
+const Histo = styled.div`
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  gap: 6px;
+  height: 96px;
+`;
+
+const HistoCol = styled.div`
+  flex: 1;
+  min-width: 0;
+  max-width: 48px;
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: flex-end;
+`;
+
+const HistoCount = styled.span`
+  font-size: 0.62rem;
+  line-height: 1;
+  color: #99a;
+  margin-bottom: 3px;
+`;
+
+const HistoBar = styled.div`
+  width: 100%;
+  min-height: 2px;
+  background: ${TEAL};
+  border-radius: 3px 3px 0 0;
+  transition: height 0.4s ease;
+`;
+
+const HistoTick = styled.span`
+  font-size: 0.6rem;
+  line-height: 1.1;
+  color: #9aa;
+  margin-top: 4px;
+  text-align: center;
+  white-space: nowrap;
+`;
+
+const DistFoot = styled.div`
+  margin-top: 10px;
+  padding-top: 8px;
+  border-top: 1px solid #f0f0f0;
+  font-size: 0.72rem;
+  color: ${TEAL};
+  font-weight: 600;
 `;

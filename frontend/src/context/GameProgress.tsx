@@ -74,10 +74,12 @@ export function GameProgressProvider({ children }: { children: ReactNode }) {
       })
     );
     Hotjar.event(`Completed Level ${level}`);
-    // Best-effort sync of the completion (and moves-to-complete) to the backend
-    // so the secret analytics page can aggregate it (issue #89). Keyed by the
+    // Best-effort sync of the completion to the backend so the secret analytics
+    // page can aggregate it (issue #89). We send the moves it took (#89) and how
+    // many separate pieces the player ended up with (#136) — with unlimited
+    // cutting, piece count is a difficulty lever worth tracking. Keyed by the
     // level's stable id, not its index, so tracking survives reordering (#105).
-    void syncLevelCompletion(getLevelId(level), movesTaken);
+    void syncLevelCompletion(getLevelId(level), movesTaken, pieces.length);
   }
 
   function isLevelCompleted(level: number): boolean {
