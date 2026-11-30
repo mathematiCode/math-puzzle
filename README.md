@@ -1,6 +1,9 @@
 # Frectangles Game in React + Typescript + Dnd-kit
 
-This is a game that I've been planning since October and started building in January. See my [game design document.](https://docs.google.com/document/d/19n_Eb5vXucGJNiwmZuczLBsk5-oJEB7wVopWP7I0jtE/edit?usp=sharing)
+This is a game that I've been planning since October 2024 and started building in January 2025. See my [game design document.](https://docs.google.com/document/d/19n_Eb5vXucGJNiwmZuczLBsk5-oJEB7wVopWP7I0jtE/edit?usp=sharing)
+
+I've worked on it on and off in 2025 while doing other learning, projects, and paid work. 
+In 2026 I've been employed full time but I am starting to work on it again on weekends because it is my child. 
 
 Check out the deployed (although not completely done) site [here.](https://frectangles.com?utm_source=github&utm_medium=readme)
  
