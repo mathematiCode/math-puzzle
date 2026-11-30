@@ -1,3 +1,4 @@
+import { useRef } from 'react';
 import {
   DndContext,
   useSensor,
@@ -10,6 +11,7 @@ import {
 import type {
   DragStartEvent,
   DragEndEvent,
+  DragMoveEvent,
   DragOverEvent,
 } from '@dnd-kit/core';
 import { usePiecesInPlay } from '../context/PiecesInPlay';
@@ -21,6 +23,12 @@ import {
   rateDroppability,
   RETURN_TO_CONTAINER_DURATION,
 } from './utils/utilities';
+import { canCombine, createCombinedPiece } from './utils/piece';
+import {
+  findCombineCandidate,
+  CombineCandidate,
+  PieceRect,
+} from './utils/combineDetection';
 import Hotjar from '@hotjar/browser';
 import { useBoardSquares } from '../context/BoardSquares';
 import { getNewValidLocation } from './utils/getNewValidLocation';
@@ -36,6 +44,7 @@ interface DragAndDropAreaProps {
   setIsRotating: (isRotating: boolean) => void;
   setPreviewLocation: (location: string | null) => void;
   setReturningPieceId: (id: string | null) => void;
+  setCombineCandidate: (candidate: CombineCandidate | null) => void;
 }
 
 function DragAndDropArea({
@@ -45,9 +54,23 @@ function DragAndDropArea({
   setIsRotating,
   setPreviewLocation,
   setReturningPieceId,
+  setCombineCandidate,
 }: DragAndDropAreaProps) {
   const { setSelectedPiece } = useSelectedPiece();
-  const { piecesInPlay, movePiece, setPieceStability } = usePiecesInPlay();
+  const { piecesInPlay, movePiece, setPieceStability, combinePieces } =
+    usePiecesInPlay();
+  // Screen rects of the tray pieces, captured at drag start (they don't reflow
+  // mid-drag — a picked-up piece is hidden with visibility, keeping its box), so
+  // combine detection can measure the dragged piece against its neighbours.
+  const trayRectsRef = useRef<PieceRect[]>([]);
+  // The latest combine candidate, mirrored in a ref so drag-end reads it without
+  // a stale-closure of the preview state.
+  const combineCandidateRef = useRef<CombineCandidate | null>(null);
+
+  function clearCombineCandidate() {
+    combineCandidateRef.current = null;
+    setCombineCandidate(null);
+  }
   const { updateStabilityAllPieces } = usePieceStabilitySetter();
   const {
     boardSquares,
@@ -124,10 +147,33 @@ function DragAndDropArea({
   const keyboardSensor = useSensor(KeyboardSensor, {});
   const sensors = useSensors(mouseSensor, touchSensor, keyboardSensor);
 
+  // Snapshot every tray piece's on-screen rect so combine detection can compare
+  // the dragged piece against its neighbours without re-measuring each move.
+  const measureTrayRects = () => {
+    const rects: PieceRect[] = [];
+    document.querySelectorAll<HTMLElement>('[data-piece-id]').forEach(node => {
+      const id = node.dataset.pieceId;
+      const piece = piecesInPlay.find(p => p.id === id);
+      if (!piece || piece.location != null) return;
+      const box = node.getBoundingClientRect();
+      rects.push({
+        piece,
+        rect: {
+          left: box.left,
+          top: box.top,
+          width: box.width,
+          height: box.height,
+        },
+      });
+    });
+    trayRectsRef.current = rects;
+  };
+
   const handleDragStart = (event: DragStartEvent) => {
     const id = event.active.id as string;
     const piece = piecesInPlay.find(p => p.id === id);
     if (!piece) return;
+    measureTrayRects();
     if (isRotating) {
       setTimeout(() => {
         setActivePiece(piece);
@@ -139,6 +185,44 @@ function DragAndDropArea({
       setSelectedPiece(piece);
     }
     Hotjar.event('drag start');
+  };
+
+  // Live combine detection while a tray piece is dragged near another tray
+  // piece. onDragMove fires continuously (unlike onDragOver, which only fires on
+  // over-changes), so it's the right place to keep the combine preview in sync.
+  // Board placement always wins: when the piece is over a board square we clear
+  // any combine candidate.
+  const handleDragMove = (event: DragMoveEvent) => {
+    if (event.over?.id) {
+      if (combineCandidateRef.current) clearCombineCandidate();
+      return;
+    }
+    const id = event.active.id as string;
+    const piece = piecesInPlay.find(p => p.id === id);
+    const draggedRect = event.active.rect.current.translated;
+    if (!piece || piece.location != null || !draggedRect) {
+      if (combineCandidateRef.current) clearCombineCandidate();
+      return;
+    }
+    const candidate = findCombineCandidate(
+      piece,
+      {
+        left: draggedRect.left,
+        top: draggedRect.top,
+        width: draggedRect.width,
+        height: draggedRect.height,
+      },
+      trayRectsRef.current
+    );
+    const prev = combineCandidateRef.current;
+    const changed =
+      prev?.targetId !== candidate?.targetId ||
+      prev?.orientation !== candidate?.orientation ||
+      prev?.side !== candidate?.side;
+    if (changed) {
+      combineCandidateRef.current = candidate;
+      setCombineCandidate(candidate);
+    }
   };
 
   // Show a translucent preview of where the piece would land as it is dragged
@@ -186,10 +270,28 @@ function DragAndDropArea({
 
   const handleDragEnd = (event: DragEndEvent) => {
     setPreviewLocation(null);
+    const candidate = combineCandidateRef.current;
+    clearCombineCandidate();
     const id = event.active.id as string;
     const piece = piecesInPlay.find(piece => piece.id === id);
     if (!piece) return;
     const originalLocation = piece.location;
+
+    // Combine takes priority only when the piece wasn't dropped on the board.
+    if (!event.over?.id && candidate) {
+      const target = piecesInPlay.find(p => p.id === candidate.targetId);
+      if (target && canCombine(target, piece, candidate.orientation)) {
+        const combined = createCombinedPiece(target, piece, candidate.orientation);
+        combinePieces(target.id, piece.id, combined);
+        setSelectedPiece(combined);
+        incrementMoves(currentLevel);
+        Hotjar.event('combine pieces successfully');
+        Hotjar.event('drag end');
+        updateStabilityAllPieces();
+        checkAndHandleLevelStatus();
+        return;
+      }
+    }
 
     if (event.over?.id) {
       const newLocation = event.over.id.toString();
@@ -272,9 +374,13 @@ function DragAndDropArea({
     <DndContext
       sensors={isLevelLocked ? [] : sensors}
       onDragStart={handleDragStart}
+      onDragMove={handleDragMove}
       onDragOver={handleDragOver}
       onDragEnd={handleDragEnd}
-      onDragCancel={() => setPreviewLocation(null)}
+      onDragCancel={() => {
+        setPreviewLocation(null);
+        clearCombineCandidate();
+      }}
       collisionDetection={customCollisionDetection}
     >
       {children}

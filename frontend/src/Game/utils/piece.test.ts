@@ -7,6 +7,8 @@ import {
   createSplitPieces,
   availableCutAxes,
   canSplit,
+  canCombine,
+  createCombinedPiece,
   isSample,
   isOnBoard,
 } from './piece';
@@ -196,6 +198,95 @@ describe('createSplitPieces', () => {
     const [a, b] = createSplitPieces(parent, { axis: 'horizontal', offset: 3 });
     expect(a.width * a.height + b.width * b.height).toBe(
       parent.width * parent.height
+    );
+  });
+});
+
+describe('canCombine', () => {
+  it('allows a side-by-side combine only when heights match', () => {
+    const a = makePiece({ width: 2, height: 3 });
+    const b = makePiece({ width: 4, height: 3 });
+    expect(canCombine(a, b, 'horizontal')).toBe(true);
+    expect(canCombine(a, makePiece({ width: 4, height: 2 }), 'horizontal')).toBe(
+      false
+    );
+  });
+
+  it('allows a stacked combine only when widths match', () => {
+    const a = makePiece({ width: 2, height: 3 });
+    const b = makePiece({ width: 2, height: 2 });
+    expect(canCombine(a, b, 'vertical')).toBe(true);
+    expect(canCombine(a, makePiece({ width: 3, height: 2 }), 'vertical')).toBe(
+      false
+    );
+  });
+
+  it('allows either orientation when both dimensions match', () => {
+    const a = makePiece({ width: 2, height: 3 });
+    const b = makePiece({ width: 2, height: 3 });
+    expect(canCombine(a, b, 'horizontal')).toBe(true);
+    expect(canCombine(a, b, 'vertical')).toBe(true);
+  });
+
+  it('rejects combining when a piece is on the board or not a puzzle piece', () => {
+    const a = makePiece({ width: 2, height: 3 });
+    expect(
+      canCombine(a, makePiece({ width: 2, height: 3, location: '(0,0)' }), 'horizontal')
+    ).toBe(false);
+    expect(
+      canCombine(a, makePiece({ width: 2, height: 3, kind: 'sample' }), 'horizontal')
+    ).toBe(false);
+  });
+});
+
+describe('createCombinedPiece', () => {
+  it('sums widths on a side-by-side combine and keeps the shared height', () => {
+    const stationary = makePiece({ width: 2, height: 3 });
+    const dragged = makePiece({ width: 4, height: 3 });
+    const combined = createCombinedPiece(stationary, dragged, 'horizontal');
+    expect(combined.width).toBe(6);
+    expect(combined.height).toBe(3);
+    expect(combined.location).toBeNull();
+  });
+
+  it('sums heights on a stacked combine and keeps the shared width', () => {
+    const stationary = makePiece({ width: 2, height: 3 });
+    const dragged = makePiece({ width: 2, height: 2 });
+    const combined = createCombinedPiece(stationary, dragged, 'vertical');
+    expect(combined.width).toBe(2);
+    expect(combined.height).toBe(5);
+  });
+
+  it('inherits color, rotation and order from the stationary piece with a fresh id', () => {
+    const stationary = makePiece({
+      width: 2,
+      height: 3,
+      color: 'blue',
+      isRotated: true,
+      order: [2],
+      id: 'stationary',
+    });
+    const dragged = makePiece({
+      width: 4,
+      height: 3,
+      color: 'red',
+      order: [5],
+      id: 'dragged',
+    });
+    const combined = createCombinedPiece(stationary, dragged, 'horizontal');
+    expect(combined.color).toBe('blue');
+    expect(combined.isRotated).toBe(true);
+    expect(combined.order).toEqual([2]);
+    expect(combined.id).not.toBe('stationary');
+    expect(combined.id).not.toBe('dragged');
+  });
+
+  it('preserves total area across a combine', () => {
+    const stationary = makePiece({ width: 2, height: 3 });
+    const dragged = makePiece({ width: 4, height: 3 });
+    const combined = createCombinedPiece(stationary, dragged, 'horizontal');
+    expect(combined.width * combined.height).toBe(
+      stationary.width * stationary.height + dragged.width * dragged.height
     );
   });
 });

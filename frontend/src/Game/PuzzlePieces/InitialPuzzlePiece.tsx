@@ -114,6 +114,7 @@ const InitialPuzzlePiece = ({
         {...attributes}
         onClick={handlePieceSelected}
         data-testid={pieceTestId(piece)}
+        data-piece-id={piece.id}
         isDragging={(isDragging && isSelected) || isReturning}
         layout={!isGliding && !isRotating && !isDragging}
         {...(!isGliding && !(isRotating && isSelected)

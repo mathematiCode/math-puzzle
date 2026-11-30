@@ -3,6 +3,8 @@ import levels from './levels.json' with { type: 'json' };
 import InitialPuzzlePiece from './PuzzlePieces/InitialPuzzlePiece';
 import PieceOverlay from './PuzzlePieces/PieceOverlay';
 import PiecePreview from './PuzzlePieces/PiecePreview';
+import CombinePreview from './PuzzlePieces/CombinePreview';
+import { CombineCandidate } from './utils/combineDetection';
 import Board from './Board/Board';
 import PlacedPieces from './PlacedPieces';
 import DragAndDropArea from './DragAndDropArea';
@@ -31,6 +33,10 @@ function Game() {
   // after being dropped there. While a piece is "returning" we keep its real
   // node hidden so only the animated DragOverlay copy is visible (issue #84).
   const [returningPieceId, setReturningPieceId] = useState<string | null>(null);
+  // The tray piece (and orientation) the dragged piece would combine with right
+  // now, or null. Drives the snap-flush combine preview (issue #40).
+  const [combineCandidate, setCombineCandidate] =
+    useState<CombineCandidate | null>(null);
   const { gameProgress, isLevelCompleted, setModalShown } = useGameProgress();
  // const { handleLevelCheck } = useLevelCompletion();
   const { piecesInPlay } = usePiecesInPlay();
@@ -67,6 +73,7 @@ function Game() {
         setIsRotating={setIsRotating}
         setPreviewLocation={setPreviewLocation}
         setReturningPieceId={setReturningPieceId}
+        setCombineCandidate={setCombineCandidate}
           >
         <PiecesContainer data-testid='pieces-container' $currentLevel={currentLevel} $isRotating={isRotating} key={currentLevel}>
           {piecesInPlay.map((piece: Piece) => {
@@ -123,6 +130,12 @@ function Game() {
             </LockBadge>
           ) : null}
               </BoardWrapper>
+        {activePiece && combineCandidate && !isRotating ? (
+          <CombinePreview
+            candidate={combineCandidate}
+            draggedPiece={activePiece}
+          />
+        ) : null}
         {activePiece && !isRotating ? (
           <DragOverlay
             dropAnimation={{
