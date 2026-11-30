@@ -278,15 +278,12 @@ function DragAndDropArea({
         const combined = createCombinedPiece(target, piece, candidate.orientation);
         // Paint the dragged piece's half in its own colour for a beat, then let
         // it fade into the stationary colour (consumed on the new piece's mount).
-        const fraction =
-          candidate.orientation === 'horizontal'
-            ? piece.width / combined.width
-            : piece.height / combined.height;
         registerCombineFade(combined.id, {
           color: piece.color,
           orientation: candidate.orientation,
           side: candidate.side,
-          fraction,
+          width: piece.width,
+          height: piece.height,
         });
         combinePieces(target.id, piece.id, combined);
         setSelectedPiece(combined);

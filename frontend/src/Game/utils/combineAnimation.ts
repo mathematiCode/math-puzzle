@@ -20,8 +20,10 @@ export type CombineFade = {
   orientation: CombineOrientation;
   /** Which half of the combined piece the dragged piece became. */
   side: 'start' | 'end';
-  /** Dragged half size as a fraction (0..1) of the combined piece. */
-  fraction: number;
+  /** The dragged piece's own unit dimensions, so its half is drawn as a grid
+   *  (same cell size as the combined piece) rather than a solid block. */
+  width: number;
+  height: number;
 };
 
 const fades = new Map<string, CombineFade>();

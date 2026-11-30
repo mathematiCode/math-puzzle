@@ -148,12 +148,20 @@ const InitialPuzzlePiece = ({
         {combineFade && !fadeDone ? (
           <CombineColorFade
             data-testid="combine-color-fade"
-            style={{
-              backgroundColor: combineFade.color,
-              ...combineFadeRegion(combineFade),
-            }}
+            style={combineFadeAnchor(combineFade)}
             onAnimationEnd={() => setFadeDone(true)}
-          />
+          >
+            {/* Draw the dragged half as a grid (same cell size as the combined
+                piece) so the grid lines stay visible the whole time — only the
+                fill colour fades. boxShadow is cleared so it doesn't double up. */}
+            <Rectangle
+              width={combineFade.width}
+              height={combineFade.height}
+              unitSize={window.innerWidth >= 750 || isActive ? 1 : 0.7}
+              color={combineFade.color}
+              style={{ boxShadow: 'none' }}
+            />
+          </CombineColorFade>
         ) : null}
       </InitialPieceWrapper>
     </ActionsToolbarPopover>
@@ -180,24 +188,21 @@ export const InitialPieceWrapper = styled(motion.button)`
 const COMBINE_FADE_HOLD_MS = 450;
 const COMBINE_FADE_MS = 650;
 
-// The half of the combined piece the dragged piece became, as absolute CSS
-// insets (percentages of the piece) so the colour overlay covers exactly it.
-function combineFadeRegion(fade) {
-  const size = `${fade.fraction * 100}%`;
+// Which corner of the combined piece the dragged half sits in. The half is
+// drawn by a Rectangle (which sizes itself), so we only need to anchor it — it
+// then lines up cell-for-cell with the combined grid's matching edge.
+function combineFadeAnchor(fade) {
   if (fade.orientation === 'horizontal') {
-    return fade.side === 'end'
-      ? { top: 0, bottom: 0, right: 0, width: size }
-      : { top: 0, bottom: 0, left: 0, width: size };
+    return fade.side === 'end' ? { top: 0, right: 0 } : { top: 0, left: 0 };
   }
-  return fade.side === 'end'
-    ? { left: 0, right: 0, bottom: 0, height: size }
-    : { left: 0, right: 0, top: 0, height: size };
+  return fade.side === 'end' ? { bottom: 0, left: 0 } : { top: 0, left: 0 };
 }
 
 const CombineColorFade = styled.div`
   position: absolute;
   pointer-events: none;
   z-index: 3;
+  line-height: 0;
   animation: combineColorFade ${COMBINE_FADE_HOLD_MS + COMBINE_FADE_MS}ms ease-in
     forwards;
 
