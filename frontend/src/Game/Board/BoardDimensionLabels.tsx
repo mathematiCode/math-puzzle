@@ -1,0 +1,67 @@
+import { useMemo } from 'react';
+import { LabelChip } from '../DimensionLabel';
+import {
+  getBoardPerimeterSegments,
+  BoardDimensions,
+  BoardSectionData,
+  PerimeterSide,
+} from '../utils/getBoardPerimeter';
+
+/*
+  Labels every side of the target board with its length (see issue #57). Each
+  perimeter segment's number is placed at the segment midpoint and nudged just
+  outside that edge, so it reads like the sides of a figure in a math drawing.
+  Rendered as an absolutely-positioned overlay inside the board grid, so (0,0)
+  lines up with the top-left board cell. BoardWrapper reserves padding so the
+  top edge's labels aren't clipped by the Main container's overflow.
+*/
+
+// Gap between the board edge and the label, scaling a little with cell size.
+const OUT = 'max(7px, calc(var(--sizeOfEachUnit) * 0.14))';
+
+function transformForSide(side: PerimeterSide): string {
+  // Nudge each label just outside its edge (board is on the inward side).
+  switch (side) {
+    case 'top':
+      return `translate(-50%, calc(-100% - ${OUT}))`;
+    case 'bottom':
+      return `translate(-50%, ${OUT})`;
+    case 'left':
+      return `translate(calc(-100% - ${OUT}), -50%)`;
+    case 'right':
+      return `translate(${OUT}, -50%)`;
+  }
+}
+
+function BoardDimensionLabels({
+  dimensions,
+  boardSections,
+}: {
+  dimensions: BoardDimensions;
+  boardSections: BoardSectionData[][];
+}) {
+  const segments = useMemo(
+    () => getBoardPerimeterSegments(dimensions, boardSections),
+    [dimensions, boardSections]
+  );
+
+  return (
+    <>
+      {segments.map(segment => (
+        <LabelChip
+          key={`${segment.orientation}-${segment.midX}-${segment.midY}-${segment.side}`}
+          aria-hidden="true"
+          style={{
+            left: `calc(${segment.midX} * var(--sizeOfEachUnit))`,
+            top: `calc(${segment.midY} * var(--sizeOfEachUnit))`,
+            transform: transformForSide(segment.side),
+          }}
+        >
+          {segment.length}
+        </LabelChip>
+      ))}
+    </>
+  );
+}
+
+export default BoardDimensionLabels;

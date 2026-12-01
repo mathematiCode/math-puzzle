@@ -4,6 +4,7 @@ import { range } from 'lodash';
 import { memo, forwardRef } from 'react';
 import styled from 'styled-components';
 import { Unit, MotionUnit } from './Unit';
+import { LabelChip } from './DimensionLabel';
 
 interface RectangleProps {
   width: number;
@@ -43,33 +44,16 @@ const Container = styled(motion.div)<{
 // Bold side-length labels drawn just inside the piece's edges (see issue #57):
 // the width along the bottom edge and the height along the right edge. They sit
 // on top of the units so the grid lines stay visible behind them.
-const DimensionLabel = styled.span<{ $unitSize: number }>`
-  position: absolute;
-  z-index: 1;
-  pointer-events: none;
-  color: black;
-  font-weight: 700;
-  line-height: 1;
-  font-size: clamp(
-    10px,
-    calc(${props => props.$unitSize} * var(--sizeOfEachUnit) * 0.55),
-    24px
-  );
+const WidthLabel = styled(LabelChip)`
+  bottom: calc(${props => (props.$unitSize ?? 1)} * var(--sizeOfEachUnit) * 0.1);
+  left: 50%;
+  transform: translateX(-50%);
 `;
 
-const WidthLabel = styled(DimensionLabel)`
-  bottom: calc(${props => props.$unitSize} * var(--sizeOfEachUnit) * 0.1);
-  left: 0;
-  right: 0;
-  text-align: center;
-`;
-
-const HeightLabel = styled(DimensionLabel)`
-  top: 0;
-  bottom: 0;
-  right: calc(${props => props.$unitSize} * var(--sizeOfEachUnit) * 0.18);
-  display: flex;
-  align-items: center;
+const HeightLabel = styled(LabelChip)`
+  top: 50%;
+  right: calc(${props => (props.$unitSize ?? 1)} * var(--sizeOfEachUnit) * 0.1);
+  transform: translateY(-50%);
 `;
 
 function Rectangle(

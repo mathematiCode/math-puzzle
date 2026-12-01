@@ -225,14 +225,15 @@ export const BoardWrapper = styled.div<{ $showBanner?: boolean }>`
   display: grid;
   grid-area: 1fr;
   width: min-content;
-  /* While the lock banner is showing, reserve space above the board so it sits
-     entirely above the board without covering any pieces. */
-  padding-top: ${({ $showBanner }) => ($showBanner ? '68px' : '15px')};
+  /* Reserve space above the board so the top-edge dimension labels (which sit
+     just outside the board) aren't clipped by Main's overflow. When the lock
+     banner is showing it needs even more room so it clears the board. */
+  padding-top: ${({ $showBanner }) => ($showBanner ? '68px' : '42px')};
   position: relative;
   isolation: isolate;
 
   @media (max-width: 750px) {
-    padding-top: ${({ $showBanner }) => ($showBanner ? '58px' : '15px')};
+    padding-top: ${({ $showBanner }) => ($showBanner ? '58px' : '30px')};
   }
 `;
 
