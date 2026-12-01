@@ -1,4 +1,5 @@
 import { useMemo } from 'react';
+import styled from 'styled-components';
 import { LabelChip } from '../DimensionLabel';
 import {
   getBoardPerimeterSegments,
@@ -15,6 +16,14 @@ import {
   lines up with the top-left board cell. BoardWrapper reserves padding so the
   top edge's labels aren't clipped by the Main container's overflow.
 */
+
+// The board sits on the light background, so its labels don't need the white
+// chip the pieces use for contrast — just the bold number on its own.
+const BoardLabel = styled(LabelChip)`
+  background: transparent;
+  padding: 0;
+  border-radius: 0;
+`;
 
 // Gap between the board edge and the label, scaling a little with cell size.
 const OUT = 'max(7px, calc(var(--sizeOfEachUnit) * 0.14))';
@@ -48,7 +57,7 @@ function BoardDimensionLabels({
   return (
     <>
       {segments.map(segment => (
-        <LabelChip
+        <BoardLabel
           key={`${segment.orientation}-${segment.midX}-${segment.midY}-${segment.side}`}
           aria-hidden="true"
           style={{
@@ -58,7 +67,7 @@ function BoardDimensionLabels({
           }}
         >
           {segment.length}
-        </LabelChip>
+        </BoardLabel>
       ))}
     </>
   );
