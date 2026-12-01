@@ -3,7 +3,7 @@ import { mergeRefs } from '@chakra-ui/react';
 import Rectangle from '../Rectangle';
 import ActionsToolbarPopover from '../ActionsToolbar/ActionsToolbarPopover';
 import CutOverlay from './CutOverlay';
-import { memo, RefObject } from 'react';
+import { memo, RefObject, useLayoutEffect } from 'react';
 import { motion, useAnimate, HTMLMotionProps } from 'motion/react';
 import styled from 'styled-components';
 import { convertLocationToXAndY } from '../utils/utilities';
@@ -18,6 +18,10 @@ import Hotjar from '@hotjar/browser';
 import { getNewValidLocation } from '../utils/getNewValidLocation';
 import { getRandomVibrationAnimation } from '../utils/getRandomVibrationAnimation';
 import { usePieceStabilitySetter } from '../../hooks/usePieceStabilitySetter';
+import {
+  registerBoardPieceElement,
+  unregisterBoardPieceElement,
+} from '../utils/resetAnimation';
 
 interface PieceWrapperProps extends HTMLMotionProps<'button'> {
   x: number;
@@ -75,6 +79,17 @@ function PieceOnBoard({
   });
   const refs = mergeRefs(scope, setNodeRef);
   const isSelected = selectedPiece?.id === piece.id;
+
+  // Keep a live reference to this piece's on-board element, keyed by its stable
+  // order path, so a level reset can measure where it sits and glide the
+  // rebuilt tray piece back from here (issue #31).
+  const orderKey = pieceTestId(piece);
+  useLayoutEffect(() => {
+    const el = scope.current as HTMLElement | null;
+    if (!el) return;
+    registerBoardPieceElement(orderKey, el);
+    return () => unregisterBoardPieceElement(orderKey, el);
+  }, [orderKey, scope]);
 
   /* This rotation animation function lives here instead of ActionsToolbar for two reasons
   1. It needs to be access to the scope ref that's attached to the PieceWrapper and that would be very complicated to pass to ActionsToolbarPopover. I would need to pass the ref upward to it's parent and I can't create the ref in ActionsToolbar and then pass it down through {children}. And since I'm using mergeRefs to attach two different refs to the PieceWrapper, I can't use a callback Ref. 
