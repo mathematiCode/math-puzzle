@@ -24,7 +24,7 @@ export const LabelChip = styled.span<{ $unitSize?: number }>`
   border-radius: 4px;
   padding: 1px 4px;
   font-size: clamp(
-    10px,
+    11px,
     calc(${props => props.$unitSize ?? 1} * var(--sizeOfEachUnit) * 0.5),
     24px
   );
