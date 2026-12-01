@@ -1,5 +1,6 @@
 // @ts-nocheck
-import { useState, useLayoutEffect, useEffect } from 'react';
+import { useState, useLayoutEffect, useEffect, useRef } from 'react';
+import { createPortal } from 'react-dom';
 import { useDraggable } from '@dnd-kit/core';
 import Rectangle from '../Rectangle';
 import ActionsToolbarPopover from '../ActionsToolbar/ActionsToolbarPopover';
@@ -12,6 +13,7 @@ import { Piece } from '../../types/piece';
 import { pieceTestId } from '../utils/piece';
 import { consumeSplitOrigin, hasSplitOrigin } from '../utils/splitAnimation';
 import { consumeCombineFade, peekCombineFade } from '../utils/combineAnimation';
+import { consumeResetOrigin, hasResetOrigin } from '../utils/resetAnimation';
 import styled from 'styled-components';
 import { mergeRefs } from '@chakra-ui/react';
 import Hotjar from '@hotjar/browser';
@@ -42,10 +44,13 @@ const InitialPuzzlePiece = ({
   });
   const refs = mergeRefs(scope, setNodeRef);
 
-  // If this piece was just produced by a cut (the right/bottom half), glide it
-  // from where that half sat inside the original piece into its new tray slot
-  // instead of letting it pop into place. While gliding we turn off framer's
+  // Cut glide: when this piece is the right/bottom half of a just-cut piece, it
+  // lands in a new tray slot nowhere near where that half sat inside the
+  // original. Glide it in with an in-place FLIP transform so it doesn't pop into
+  // place ([[splitAnimation]]). While gliding we turn off framer's
   // layout/layoutId for this element so it doesn't fight the FLIP transform.
+  // Both endpoints are inside the tray, so animating the real element in place
+  // is fine here.
   const [isGliding, setIsGliding] = useState(() => hasSplitOrigin(piece.id));
   useLayoutEffect(() => {
     const origin = consumeSplitOrigin(piece.id);
@@ -90,6 +95,41 @@ const InitialPuzzlePiece = ({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
+  // Reset flight: after a level reset, this piece "flies" from where it sat on
+  // the board back to its tray slot (issue #31). Unlike the cut glide, this
+  // flight crosses over the board, so animating the real in-place tray element
+  // would be clipped by the tray's overflow and painted under the board — and
+  // lifting the tray to escape that disturbs the tray's own layout animations
+  // (the stretch regression). Instead we keep the real tray piece exactly as an
+  // un-animated reset would render it (fully laid out, just hidden) and fly a
+  // throwaway clone in a portal above everything. This leaves the tray's layout
+  // untouched, so the remaining pieces behave identically to a normal reset.
+  const resetKey = pieceTestId(piece);
+  const [isFlying, setIsFlying] = useState(() => hasResetOrigin(resetKey));
+  const [resetFlight, setResetFlight] = useState(null);
+  // consumeResetOrigin is one-shot (destructive), but StrictMode runs effects
+  // twice on mount; this guard makes the setup run exactly once so the second
+  // pass can't read a now-empty origin and un-hide the piece mid-flight.
+  const flightInitRef = useRef(false);
+  useLayoutEffect(() => {
+    if (flightInitRef.current) return;
+    flightInitRef.current = true;
+    if (!isFlying) return;
+    const origin = consumeResetOrigin(resetKey);
+    const el = scope.current;
+    if (!origin || !el) {
+      setIsFlying(false);
+      return;
+    }
+    const rect = el.getBoundingClientRect();
+    if (origin.left === rect.left && origin.top === rect.top) {
+      setIsFlying(false);
+      return;
+    }
+    setResetFlight({ origin, dest: { left: rect.left, top: rect.top } });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
   function handlePieceSelected() {
     setSelectedPiece(piece);
     setActivePiece(piece);
@@ -127,7 +167,7 @@ const InitialPuzzlePiece = ({
         onClick={handlePieceSelected}
         data-testid={pieceTestId(piece)}
         data-piece-id={piece.id}
-        isDragging={(isDragging && isSelected) || isReturning}
+        isDragging={(isDragging && isSelected) || isReturning || isFlying}
         layout={!isGliding && !isRotating && !isDragging}
         {...(!isGliding && !(isRotating && isSelected)
           ? { layoutId: piece.id }
@@ -168,9 +208,90 @@ const InitialPuzzlePiece = ({
     {cuttingPieceId === piece.id ? (
       <CutOverlay piece={piece} targetRef={scope} />
     ) : null}
+    {resetFlight ? (
+      <ResetFlightPiece
+        piece={piece}
+        origin={resetFlight.origin}
+        dest={resetFlight.dest}
+        onDone={() => {
+          setResetFlight(null);
+          setIsFlying(false);
+        }}
+      />
+    ) : null}
     </>
   );
 };
+
+// A throwaway clone of a piece that "flies" from the board back to its tray slot
+// after a reset (issue #31). Rendered in a portal on top of everything so it is
+// never clipped by the tray or hidden behind the board, and positioned with
+// `fixed` so it shares the viewport coordinate space of the captured origin and
+// the measured destination. The real tray piece stays hidden until onDone.
+function ResetFlightPiece({ piece, origin, dest, onDone }) {
+  const ref = useRef(null);
+  useLayoutEffect(() => {
+    const el = ref.current;
+    if (!el) {
+      onDone();
+      return;
+    }
+    const dx = origin.left - dest.left;
+    const dy = origin.top - dest.top;
+    // FLIP: start at the board position, then ease into the tray slot.
+    el.style.transition = 'none';
+    el.style.transform = `translate(${dx}px, ${dy}px)`;
+    void el.offsetWidth; // commit the starting transform before transitioning
+    el.style.transition = 'transform 0.6s ease-in-out';
+    el.style.transform = 'translate(0px, 0px)';
+    let finished = false;
+    const finish = (event) => {
+      // Ignore transitionend bubbling up from the inner Rectangle's own
+      // transitions; only our transform transition should end the flight.
+      if (event && (event.target !== el || event.propertyName !== 'transform')) {
+        return;
+      }
+      if (finished) return;
+      finished = true;
+      el.removeEventListener('transitionend', finish);
+      clearTimeout(timer);
+      onDone();
+    };
+    el.addEventListener('transitionend', finish);
+    // Safety net in case transitionend never fires (e.g. interrupted layout).
+    const timer = setTimeout(finish, 800);
+    return () => {
+      el.removeEventListener('transitionend', finish);
+      clearTimeout(timer);
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  return createPortal(
+    <div
+      ref={ref}
+      aria-hidden="true"
+      style={{
+        position: 'fixed',
+        left: dest.left,
+        top: dest.top,
+        zIndex: 1000,
+        pointerEvents: 'none',
+        border: '2px solid black',
+        lineHeight: 0,
+        willChange: 'transform',
+      }}
+    >
+      <Rectangle
+        width={piece.width}
+        height={piece.height}
+        unitSize={window.innerWidth >= 750 ? 1 : 0.7}
+        color={piece.color}
+      />
+    </div>,
+    document.body
+  );
+}
 
 export const InitialPieceWrapper = styled(motion.button)`
   visibility: ${({ isDragging }) => (isDragging ? 'hidden' : 'visible')};

@@ -3,6 +3,7 @@ import { usePiecesInPlay } from '../context/PiecesInPlay';
 import { useBoardSquares } from '../context/BoardSquares';
 import { useGameProgress } from '../context/GameProgress';
 import { useCurrentLevel } from '../context/CurrentLevel';
+import { captureResetOrigins } from '../Game/utils/resetAnimation';
 
 /**
  * Resets the current level back to its initial, unsolved state: the pieces,
@@ -17,6 +18,11 @@ export function useResetLevel() {
   const { currentLevel } = useCurrentLevel();
 
   const resetCurrentLevel = useCallback(() => {
+    // Snapshot where every placed piece currently sits before we rebuild the
+    // pieces, so each rebuilt tray piece can glide back from the board instead
+    // of popping into place (issue #31). Must run while the board pieces are
+    // still mounted, i.e. before resetPieces().
+    captureResetOrigins();
     resetPieces();
     resetBoardSquares(currentLevel);
     resetLevel(currentLevel);
