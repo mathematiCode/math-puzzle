@@ -15,6 +15,7 @@ interface RectangleProps {
   isMotion?: boolean;
   layout?: boolean;
   isExample?: boolean;
+  showDimensions?: boolean;
   style?: React.CSSProperties;
 }
 
@@ -26,6 +27,7 @@ const Container = styled(motion.div)<{
   isSelected?: boolean;
   isExample?: boolean;
 }>`
+  position: relative;
   transform: translate3d(0px, 0px, 0px) !important;
   display: grid;
   grid-template-columns: repeat(${props => props.$width}, 1fr);
@@ -38,6 +40,38 @@ const Container = styled(motion.div)<{
   box-shadow: rgba(0, 0, 0, 0.83) 0px 5px 10px;
 `;
 
+// Bold side-length labels drawn just inside the piece's edges (see issue #57):
+// the width along the bottom edge and the height along the right edge. They sit
+// on top of the units so the grid lines stay visible behind them.
+const DimensionLabel = styled.span<{ $unitSize: number }>`
+  position: absolute;
+  z-index: 1;
+  pointer-events: none;
+  color: black;
+  font-weight: 700;
+  line-height: 1;
+  font-size: clamp(
+    10px,
+    calc(${props => props.$unitSize} * var(--sizeOfEachUnit) * 0.55),
+    24px
+  );
+`;
+
+const WidthLabel = styled(DimensionLabel)`
+  bottom: calc(${props => props.$unitSize} * var(--sizeOfEachUnit) * 0.1);
+  left: 0;
+  right: 0;
+  text-align: center;
+`;
+
+const HeightLabel = styled(DimensionLabel)`
+  top: 0;
+  bottom: 0;
+  right: calc(${props => props.$unitSize} * var(--sizeOfEachUnit) * 0.18);
+  display: flex;
+  align-items: center;
+`;
+
 function Rectangle(
   {
     width,
@@ -48,6 +82,7 @@ function Rectangle(
     isSelected,
     layout,
     isExample,
+    showDimensions,
     ...delegated
   }: RectangleProps,
   ref: React.Ref<HTMLDivElement>
@@ -75,6 +110,16 @@ function Rectangle(
           <Unit key={unit} unitSize={unitSize} isExample={isExample} />
         )
       )}
+      {showDimensions ? (
+        <>
+          <WidthLabel $unitSize={unitSize} aria-hidden="true">
+            {width}
+          </WidthLabel>
+          <HeightLabel $unitSize={unitSize} aria-hidden="true">
+            {height}
+          </HeightLabel>
+        </>
+      ) : null}
     </Container>
   );
 }

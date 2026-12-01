@@ -144,6 +144,7 @@ const InitialPuzzlePiece = ({
           layout={!isRotating}
           isSelected={isSelected}
           isExample={isExample}
+          showDimensions={!isExample}
         />
         {combineFade && !fadeDone ? (
           <CombineColorFade

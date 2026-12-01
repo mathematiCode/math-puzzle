@@ -167,6 +167,7 @@ function PieceOnBoard({
           layout={!isRotating}
           isMotion={true}
           isSelected={isSelected}
+          showDimensions={true}
         />
       </PieceWrapper>
     </ActionsToolbarPopover>
