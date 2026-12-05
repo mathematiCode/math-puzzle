@@ -14,6 +14,7 @@ import { usePiecesInPlay } from '../../context/PiecesInPlay';
 import { useCurrentLevel } from '../../context/CurrentLevel';
 import { useBoardSquares } from '../../context/BoardSquares';
 import { useCuttingPiece } from '../../context/CuttingPiece';
+import { useCutGridReveal } from '../../context/CutGridReveal';
 import Hotjar from '@hotjar/browser';
 import { getNewValidLocation } from '../utils/getNewValidLocation';
 import { getRandomVibrationAnimation } from '../utils/getRandomVibrationAnimation';
@@ -70,6 +71,11 @@ function PieceOnBoard({
   const { boardDimensions } = currentLevelContext;
   const { addPieceToBoard, removePieceFromBoard } = useBoardSquares();
   const { cuttingPieceId } = useCuttingPiece();
+  const { revealedIds } = useCutGridReveal();
+  // Show the grid while this piece is being cut, and on the fresh halves until
+  // they've finished separating (then it fades out via the cell border transition).
+  const revealGrid =
+    cuttingPieceId === piece.id || revealedIds.has(piece.id);
   const [scope, animate] = useAnimate();
 
   const { x, y } = convertLocationToXAndY(piece.location);
@@ -182,6 +188,8 @@ function PieceOnBoard({
           layout={!isRotating}
           isMotion={true}
           isSelected={isSelected}
+          showDimensions={true}
+          revealGrid={revealGrid}
         />
       </PieceWrapper>
     </ActionsToolbarPopover>

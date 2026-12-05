@@ -4,6 +4,7 @@ import { motion } from 'framer-motion';
 import { ComponentProps, forwardRef, useContext } from 'react';
 //import { PiecesInPlayContext } from '../context/PiecesInPlay';
 import { useCurrentLevel } from '../context/CurrentLevel';
+import { GRID_FADE_MS } from '../context/CutGridReveal';
 
 interface UnitProps extends ComponentProps<'div'> {
   color?: string;
@@ -13,12 +14,16 @@ interface UnitProps extends ComponentProps<'div'> {
   isExample?: boolean;
   layout?: boolean;
   unitSize?: number;
+  // Pieces hide their internal grid lines on higher levels; the board never
+  // does. Decided by the caller (Rectangle) so board squares stay unaffected.
+  hideGridLines?: boolean;
 }
 
 export const BasicUnit = styled.div<{
   $color?: string;
   $isExample?: boolean;
   $sizeOfEachUnit: number;
+  $hideGridLines?: boolean;
   layout?: boolean;
   unitSize?: number;
 }>`
@@ -30,7 +35,11 @@ export const BasicUnit = styled.div<{
     props.$isExample
       ? '30px'
       : `calc(${props.$unitSize} * var(--sizeOfEachUnit))`};
-  border: 1px solid black;
+  /* When hidden (pieces on higher levels) the grid line is kept transparent so
+     the cell box size doesn't change; the bold outer edges still show. The color
+     transitions so the grid can fade back out after a cut's halves separate. */
+  border: 1px solid ${props => (props.$hideGridLines ? 'transparent' : 'black')};
+  transition: border-color ${GRID_FADE_MS}ms ease;
   border-radius: 0px;
   background-color: ${props => props.$color || 'transparent'};
   @media screen and (max-width: 768px) {
@@ -46,7 +55,7 @@ export const BasicUnit = styled.div<{
 `;
 
 export const Unit = forwardRef<HTMLDivElement, UnitProps>(
-  ({ color, isExample, unitSize, ...delegated }, ref) => {
+  ({ color, isExample, unitSize, hideGridLines, ...delegated }, ref) => {
     const { sizeOfEachUnit } = useCurrentLevel();
     return (
       <BasicUnit
@@ -54,6 +63,7 @@ export const Unit = forwardRef<HTMLDivElement, UnitProps>(
         ref={ref}
         $isExample={isExample}
         $sizeOfEachUnit={sizeOfEachUnit}
+        $hideGridLines={hideGridLines}
         $unitSize={unitSize}
       />
     );
@@ -66,12 +76,14 @@ export const MotionUnit = ({
   layout = true,
   unitSize,
   isExample,
+  hideGridLines,
   ref,
 }: {
   color?: string;
   layout?: boolean;
   unitSize?: number;
   isExample?: boolean;
+  hideGridLines?: boolean;
   ref?: HTMLElement;
 }) => {
   const { sizeOfEachUnit } = useCurrentLevel();
@@ -81,6 +93,7 @@ export const MotionUnit = ({
       $color={color || 'transparent'}
       $isExample={isExample}
       $sizeOfEachUnit={sizeOfEachUnit}
+      $hideGridLines={hideGridLines}
       $unitSize={unitSize}
     />
   );

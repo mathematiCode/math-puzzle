@@ -1,5 +1,6 @@
 import { ForwardedRef, forwardRef } from 'react';
 import BoardSection from './BoardSection';
+import BoardDimensionLabels from './BoardDimensionLabels';
 
 interface Dimensions {
   width: number;
@@ -28,6 +29,7 @@ const Board = forwardRef(
       <div
         className="board"
         style={{
+          position: 'relative',
           display: 'grid',
           gridTemplateRows: '1fr',
           gridColumn: 1 / 2,
@@ -60,6 +62,10 @@ const Board = forwardRef(
             );
           }
         })}
+        <BoardDimensionLabels
+          dimensions={dimensions}
+          boardSections={boardSections}
+        />
       </div>
     );
   }
