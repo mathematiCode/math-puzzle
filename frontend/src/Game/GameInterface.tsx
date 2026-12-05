@@ -24,7 +24,6 @@ import { RETURN_TO_CONTAINER_DURATION } from './utils/utilities';
 function Game() {
   const {
     currentLevel,
-    levelId,
     levelPosition,
     } = useCurrentLevel();
   const [activePiece, setActivePiece] = useState<Piece | null>(null);
@@ -183,7 +182,7 @@ function Game() {
         setActivePiece={setActivePiece}
       />
         <LevelCompleteModal
-          level={levelId}
+          level={currentLevel + 1}
           completed={passedLevel}
           levelCompletedShown={levelCompletedShown}
           onClose={handleCloseModal}
