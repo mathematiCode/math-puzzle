@@ -18,11 +18,13 @@ import {
 */
 
 // The board sits on the light background, so its labels don't need the white
-// chip the pieces use for contrast — just the bold number on its own.
+// chip the pieces use for contrast — just the bold number on its own. The board
+// also uses its own font-size band (14px–20px) rather than the piece default.
 const BoardLabel = styled(LabelChip)`
   background: transparent;
   padding: 0;
   border-radius: 0;
+  font-size: clamp(14px, calc(var(--sizeOfEachUnit) * 0.5), 20px);
 `;
 
 // Gap between the board edge and the label, scaling a little with cell size
