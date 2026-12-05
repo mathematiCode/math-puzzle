@@ -8,6 +8,7 @@ import CutOverlay from './CutOverlay';
 import { motion, useAnimate } from 'motion/react';
 import { useSelectedPiece } from '../../context/SelectedPiece';
 import { useCuttingPiece } from '../../context/CuttingPiece';
+import { useCutGridReveal } from '../../context/CutGridReveal';
 import { usePiecesInPlay } from '../../context/PiecesInPlay';
 import { Piece } from '../../types/piece';
 import { pieceTestId } from '../utils/piece';
@@ -37,6 +38,11 @@ const InitialPuzzlePiece = ({
 }) => {
   const { selectedPiece, setSelectedPiece } = useSelectedPiece();
   const { cuttingPieceId } = useCuttingPiece();
+  const { revealedIds } = useCutGridReveal();
+  // Show the grid while this piece is being cut, and on the fresh halves until
+  // they've finished separating (then it fades out via the cell border transition).
+  const revealGrid =
+    cuttingPieceId === piece.id || revealedIds.has(piece.id);
   const [scope, animate] = useAnimate();
   const { updateDimensions } = usePiecesInPlay();
   const { attributes, listeners, setNodeRef, isDragging } = useDraggable({
@@ -52,13 +58,35 @@ const InitialPuzzlePiece = ({
   // Both endpoints are inside the tray, so animating the real element in place
   // is fine here.
   const [isGliding, setIsGliding] = useState(() => hasSplitOrigin(piece.id));
+  // consumeSplitOrigin is one-shot (destructive). StrictMode runs the effect
+  // twice on mount (setup → cleanup → setup); capture the origin into a ref on
+  // the first pass so the second pass re-reads the same value instead of
+  // getting null, which previously left the effect's inline `transition:
+  // transform` style stranded on the node with no listener to clear it — that
+  // lingering CSS transition then fought framer-motion's rotation and made this
+  // piece (the right/bottom cut half) rotate janky (issue #138).
+  const splitOriginRef = useRef<{ captured: boolean; origin: ReturnType<typeof consumeSplitOrigin> }>({
+    captured: false,
+    origin: null,
+  });
   useLayoutEffect(() => {
-    const origin = consumeSplitOrigin(piece.id);
+    if (!splitOriginRef.current.captured) {
+      splitOriginRef.current = {
+        captured: true,
+        origin: consumeSplitOrigin(piece.id),
+      };
+    }
+    const origin = splitOriginRef.current.origin;
     const el = scope.current;
     if (!origin || !el) {
       setIsGliding(false);
       return;
     }
+    // Measure the node's natural (untransformed) position. Clearing any inline
+    // transform first keeps the measurement correct on StrictMode's second pass,
+    // where a transform from the first pass may still be applied.
+    el.style.transition = 'none';
+    el.style.transform = '';
     const rect = el.getBoundingClientRect();
     const dx = origin.left - rect.left;
     const dy = origin.top - rect.top;
@@ -68,19 +96,34 @@ const InitialPuzzlePiece = ({
     }
     // FLIP: jump to the origin with no transition, then ease back to natural
     // position (translate 0). Slower than the sibling reflow so it reads clearly.
-    el.style.transition = 'none';
     el.style.transform = `translate(${dx}px, ${dy}px)`;
     void el.offsetWidth; // force the starting transform to take effect
     el.style.transition = 'transform 0.6s ease-in-out';
     el.style.transform = 'translate(0px, 0px)';
-    const handleEnd = () => {
-      el.removeEventListener('transitionend', handleEnd);
+    let finished = false;
+    const finish = (event?: TransitionEvent) => {
+      // Ignore transitionend bubbling up from the inner Rectangle's own
+      // transitions; only our own transform transition should end the glide.
+      if (event && (event.target !== el || event.propertyName !== 'transform')) {
+        return;
+      }
+      if (finished) return;
+      finished = true;
+      el.removeEventListener('transitionend', finish);
+      clearTimeout(timer);
+      // Always clear the inline styles so no stale `transition: transform` is
+      // left behind to fight a later rotation animation on this same node.
       el.style.transition = '';
       el.style.transform = '';
       setIsGliding(false);
     };
-    el.addEventListener('transitionend', handleEnd);
-    return () => el.removeEventListener('transitionend', handleEnd);
+    el.addEventListener('transitionend', finish);
+    // Safety net in case transitionend never fires (e.g. interrupted layout).
+    const timer = setTimeout(finish, 800);
+    return () => {
+      el.removeEventListener('transitionend', finish);
+      clearTimeout(timer);
+    };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
@@ -184,6 +227,8 @@ const InitialPuzzlePiece = ({
           layout={!isRotating}
           isSelected={isSelected}
           isExample={isExample}
+          showDimensions={!isExample}
+          revealGrid={revealGrid}
         />
         {combineFade && !fadeDone ? (
           <CombineColorFade

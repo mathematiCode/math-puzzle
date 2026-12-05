@@ -25,7 +25,6 @@ import { RETURN_TO_CONTAINER_DURATION } from './utils/utilities';
 function Game() {
   const {
     currentLevel,
-    levelId,
     levelPosition,
     } = useCurrentLevel();
   const [activePiece, setActivePiece] = useState<Piece | null>(null);
@@ -199,7 +198,7 @@ function Game() {
         setActivePiece={setActivePiece}
       />
         <LevelCompleteModal
-          level={levelId}
+          level={currentLevel + 1}
           completed={passedLevel}
           levelCompletedShown={levelCompletedShown}
           onClose={handleCloseModal}
@@ -251,20 +250,21 @@ export const BoardWrapper = styled.div`
 `;
 
 // Holds the board plus everything that overlays it (placed pieces, drag
-// preview, lock layer/badge). Kept as its own positioned, isolated stacking
-// context so the overlays line up with the board, now that the "Maximum Pieces"
-// counter sits above it in BoardWrapper (issue #143).
+// preview, dimension labels, lock layer/badge). Kept as its own positioned,
+// isolated stacking context so the overlays line up with the board, now that the
+// "Maximum Pieces" counter sits above it in BoardWrapper (issue #143).
 export const BoardStack = styled.div<{ $showBanner?: boolean }>`
   display: grid;
   width: min-content;
   position: relative;
   isolation: isolate;
-  /* While the lock banner is showing, reserve space above the board so it sits
-     entirely above the board without covering any pieces. */
-  padding-top: ${({ $showBanner }) => ($showBanner ? '53px' : '0')};
+  /* Reserve space above the board so the top-edge dimension labels (which sit
+     just outside the board, issue #57) aren't clipped by Main's overflow. When
+     the lock banner is showing it needs even more room so it clears the board. */
+  padding-top: ${({ $showBanner }) => ($showBanner ? '68px' : '34px')};
 
   @media (max-width: 750px) {
-    padding-top: ${({ $showBanner }) => ($showBanner ? '43px' : '0')};
+    padding-top: ${({ $showBanner }) => ($showBanner ? '58px' : '26px')};
   }
 `;
 

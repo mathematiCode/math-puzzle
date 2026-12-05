@@ -5,6 +5,7 @@ import { BoardSquaresProvider } from '../context/BoardSquares';
 import { PiecesInPlayProvider } from '../context/PiecesInPlay';
 import { SelectedPieceProvider } from '../context/SelectedPiece';
 import { CuttingPieceProvider } from '../context/CuttingPiece';
+import { CutGridRevealProvider } from '../context/CutGridReveal';
 import GameInterface from '../Game/GameInterface';
 
 function Game() {
@@ -16,9 +17,11 @@ function Game() {
             <PiecesInPlayProvider>
               <SelectedPieceProvider>
                 <CuttingPieceProvider>
-                  <ErrorBoundary>
-                    <GameInterface />
-                  </ErrorBoundary>
+                  <CutGridRevealProvider>
+                    <ErrorBoundary>
+                      <GameInterface />
+                    </ErrorBoundary>
+                  </CutGridRevealProvider>
                 </CuttingPieceProvider>
               </SelectedPieceProvider>
             </PiecesInPlayProvider>

@@ -34,6 +34,7 @@ function PieceOverlay({ piece }: { piece: Piece }) {
         height={piece.height}
         unitSize={1}
         color={piece.color || 'transparent'}
+        showDimensions={true}
       />
     </motion.div>
   );
