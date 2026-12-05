@@ -13,6 +13,9 @@ interface UnitProps extends ComponentProps<'div'> {
   isExample?: boolean;
   layout?: boolean;
   unitSize?: number;
+  // Pieces hide their internal grid lines on higher levels; the board never
+  // does. Decided by the caller (Rectangle) so board squares stay unaffected.
+  hideGridLines?: boolean;
 }
 
 export const BasicUnit = styled.div<{
@@ -31,8 +34,8 @@ export const BasicUnit = styled.div<{
     props.$isExample
       ? '30px'
       : `calc(${props.$unitSize} * var(--sizeOfEachUnit))`};
-  /* On level 6+ the per-square grid lines are hidden (kept transparent so the
-     cell box size doesn't change); the bold outer edges still show. */
+  /* When hidden (pieces on higher levels) the grid line is kept transparent so
+     the cell box size doesn't change; the bold outer edges still show. */
   border: 1px solid ${props => (props.$hideGridLines ? 'transparent' : 'black')};
   border-radius: 0px;
   background-color: ${props => props.$color || 'transparent'};
@@ -48,15 +51,9 @@ export const BasicUnit = styled.div<{
   }
 `;
 
-// Displayed level (currentLevel + 1) at and above which per-square grid lines
-// are hidden, leaving only the bold outer edges.
-const HIDE_GRID_LINES_FROM_LEVEL = 6;
-
 export const Unit = forwardRef<HTMLDivElement, UnitProps>(
-  ({ color, isExample, unitSize, ...delegated }, ref) => {
-    const { sizeOfEachUnit, currentLevel } = useCurrentLevel();
-    const hideGridLines =
-      !isExample && currentLevel + 1 >= HIDE_GRID_LINES_FROM_LEVEL;
+  ({ color, isExample, unitSize, hideGridLines, ...delegated }, ref) => {
+    const { sizeOfEachUnit } = useCurrentLevel();
     return (
       <BasicUnit
         {...delegated}
@@ -76,17 +73,17 @@ export const MotionUnit = ({
   layout = true,
   unitSize,
   isExample,
+  hideGridLines,
   ref,
 }: {
   color?: string;
   layout?: boolean;
   unitSize?: number;
   isExample?: boolean;
+  hideGridLines?: boolean;
   ref?: HTMLElement;
 }) => {
-  const { sizeOfEachUnit, currentLevel } = useCurrentLevel();
-  const hideGridLines =
-    !isExample && currentLevel + 1 >= HIDE_GRID_LINES_FROM_LEVEL;
+  const { sizeOfEachUnit } = useCurrentLevel();
   return (
     <StyledMotionUnit
       layout={layout}

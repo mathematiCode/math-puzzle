@@ -5,6 +5,11 @@ import { memo, forwardRef } from 'react';
 import styled from 'styled-components';
 import { Unit, MotionUnit } from './Unit';
 import { LabelChip } from './DimensionLabel';
+import { useCurrentLevel } from '../context/CurrentLevel';
+
+// Displayed level (currentLevel + 1) at and above which a piece's internal grid
+// lines are hidden, leaving only its bold outer edge. The board is unaffected.
+const HIDE_PIECE_GRID_LINES_FROM_LEVEL = 6;
 
 interface RectangleProps {
   width: number;
@@ -72,6 +77,9 @@ function Rectangle(
   ref: React.Ref<HTMLDivElement>
 ) {
   const total = width * height;
+  const { currentLevel } = useCurrentLevel();
+  const hideGridLines =
+    !isExample && currentLevel + 1 >= HIDE_PIECE_GRID_LINES_FROM_LEVEL;
   return (
     <Container
       $width={width}
@@ -89,9 +97,15 @@ function Rectangle(
             unitSize={unitSize}
             layout={layout}
             isExample={isExample}
+            hideGridLines={hideGridLines}
           />
         ) : (
-          <Unit key={unit} unitSize={unitSize} isExample={isExample} />
+          <Unit
+            key={unit}
+            unitSize={unitSize}
+            isExample={isExample}
+            hideGridLines={hideGridLines}
+          />
         )
       )}
       {showDimensions ? (
