@@ -47,6 +47,22 @@
     ]
   },
   {
+    "id": 17,
+    "dimensions": { "width": 5, "height": 3 },
+    "boardSections": [
+      [{ "x": 0, "y": 0, "width": 5, "height": 3, "valid": true }]
+    ],
+    "pieces": [{ "width": 3, "height": 5 }]
+  },
+  {
+    "id": 18,
+    "dimensions": { "width": 10, "height": 2 },
+    "boardSections": [
+      [{ "x": 0, "y": 0, "width": 10, "height": 2, "valid": true }]
+    ],
+    "pieces": [{ "width": 5, "height": 4 }]
+  },
+  {
     "id": 3,
     "dimensions": { "width": 7, "height": 7 },
     "boardSections": [
