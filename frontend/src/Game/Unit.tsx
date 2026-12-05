@@ -19,6 +19,7 @@ export const BasicUnit = styled.div<{
   $color?: string;
   $isExample?: boolean;
   $sizeOfEachUnit: number;
+  $hideGridLines?: boolean;
   layout?: boolean;
   unitSize?: number;
 }>`
@@ -30,7 +31,9 @@ export const BasicUnit = styled.div<{
     props.$isExample
       ? '30px'
       : `calc(${props.$unitSize} * var(--sizeOfEachUnit))`};
-  border: 1px solid black;
+  /* On level 6+ the per-square grid lines are hidden (kept transparent so the
+     cell box size doesn't change); the bold outer edges still show. */
+  border: 1px solid ${props => (props.$hideGridLines ? 'transparent' : 'black')};
   border-radius: 0px;
   background-color: ${props => props.$color || 'transparent'};
   @media screen and (max-width: 768px) {
@@ -45,15 +48,22 @@ export const BasicUnit = styled.div<{
   }
 `;
 
+// Displayed level (currentLevel + 1) at and above which per-square grid lines
+// are hidden, leaving only the bold outer edges.
+const HIDE_GRID_LINES_FROM_LEVEL = 6;
+
 export const Unit = forwardRef<HTMLDivElement, UnitProps>(
   ({ color, isExample, unitSize, ...delegated }, ref) => {
-    const { sizeOfEachUnit } = useCurrentLevel();
+    const { sizeOfEachUnit, currentLevel } = useCurrentLevel();
+    const hideGridLines =
+      !isExample && currentLevel + 1 >= HIDE_GRID_LINES_FROM_LEVEL;
     return (
       <BasicUnit
         {...delegated}
         ref={ref}
         $isExample={isExample}
         $sizeOfEachUnit={sizeOfEachUnit}
+        $hideGridLines={hideGridLines}
         $unitSize={unitSize}
       />
     );
@@ -74,13 +84,16 @@ export const MotionUnit = ({
   isExample?: boolean;
   ref?: HTMLElement;
 }) => {
-  const { sizeOfEachUnit } = useCurrentLevel();
+  const { sizeOfEachUnit, currentLevel } = useCurrentLevel();
+  const hideGridLines =
+    !isExample && currentLevel + 1 >= HIDE_GRID_LINES_FROM_LEVEL;
   return (
     <StyledMotionUnit
       layout={layout}
       $color={color || 'transparent'}
       $isExample={isExample}
       $sizeOfEachUnit={sizeOfEachUnit}
+      $hideGridLines={hideGridLines}
       $unitSize={unitSize}
     />
   );
