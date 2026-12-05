@@ -12,6 +12,7 @@ import { availableCutAxes } from '../utils/piece';
 import { registerSplitOrigin } from '../utils/splitAnimation';
 import { useSplitPiece } from '../../hooks/useSplitPiece';
 import { useCuttingPiece } from '../../context/CuttingPiece';
+import { useCutGridReveal } from '../../context/CutGridReveal';
 
 type Rect = { left: number; top: number; width: number; height: number };
 
@@ -71,6 +72,7 @@ function CutOverlay({
 }) {
   const { performSplit } = useSplitPiece();
   const { setCuttingPieceId } = useCuttingPiece();
+  const { revealGridFor } = useCutGridReveal();
 
   const axes = availableCutAxes(piece);
   const initialAxis = axes[0] ?? 'vertical';
@@ -127,7 +129,10 @@ function CutOverlay({
     // the press — computed fresh from the event so the result matches the cursor.
     event.stopPropagation();
     const target = nearestCut(event.clientX, event.clientY, rect, piece) ?? cut;
-    const { childB } = performSplit(piece, target);
+    const { childA, childB } = performSplit(piece, target);
+    // Keep the grid visible on both halves through the separation animation, then
+    // let it fade back out (on levels where pieces otherwise hide their grid).
+    revealGridFor([childA.id, childB.id]);
     // For a tray piece, the second child (right/bottom half) lands in a brand
     // new tray slot. Record where that half sat inside the original so the child
     // can glide from there instead of popping into place. Board pieces are

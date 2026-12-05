@@ -4,6 +4,7 @@ import { motion } from 'framer-motion';
 import { ComponentProps, forwardRef, useContext } from 'react';
 //import { PiecesInPlayContext } from '../context/PiecesInPlay';
 import { useCurrentLevel } from '../context/CurrentLevel';
+import { GRID_FADE_MS } from '../context/CutGridReveal';
 
 interface UnitProps extends ComponentProps<'div'> {
   color?: string;
@@ -35,8 +36,10 @@ export const BasicUnit = styled.div<{
       ? '30px'
       : `calc(${props.$unitSize} * var(--sizeOfEachUnit))`};
   /* When hidden (pieces on higher levels) the grid line is kept transparent so
-     the cell box size doesn't change; the bold outer edges still show. */
+     the cell box size doesn't change; the bold outer edges still show. The color
+     transitions so the grid can fade back out after a cut's halves separate. */
   border: 1px solid ${props => (props.$hideGridLines ? 'transparent' : 'black')};
+  transition: border-color ${GRID_FADE_MS}ms ease;
   border-radius: 0px;
   background-color: ${props => props.$color || 'transparent'};
   @media screen and (max-width: 768px) {

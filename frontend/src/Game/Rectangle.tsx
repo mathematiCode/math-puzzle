@@ -22,6 +22,9 @@ interface RectangleProps {
   layout?: boolean;
   isExample?: boolean;
   showDimensions?: boolean;
+  // Force the internal grid lines visible even on levels where pieces hide them
+  // (used during a cut so the player can see where the cut lands).
+  revealGrid?: boolean;
   style?: React.CSSProperties;
 }
 
@@ -72,6 +75,7 @@ function Rectangle(
     layout,
     isExample,
     showDimensions,
+    revealGrid,
     ...delegated
   }: RectangleProps,
   ref: React.Ref<HTMLDivElement>
@@ -79,7 +83,9 @@ function Rectangle(
   const total = width * height;
   const { currentLevel } = useCurrentLevel();
   const hideGridLines =
-    !isExample && currentLevel + 1 >= HIDE_PIECE_GRID_LINES_FROM_LEVEL;
+    !isExample &&
+    currentLevel + 1 >= HIDE_PIECE_GRID_LINES_FROM_LEVEL &&
+    !revealGrid;
   return (
     <Container
       $width={width}

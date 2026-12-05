@@ -7,6 +7,7 @@ import CutOverlay from './CutOverlay';
 import { motion, useAnimate } from 'motion/react';
 import { useSelectedPiece } from '../../context/SelectedPiece';
 import { useCuttingPiece } from '../../context/CuttingPiece';
+import { useCutGridReveal } from '../../context/CutGridReveal';
 import { usePiecesInPlay } from '../../context/PiecesInPlay';
 import { Piece } from '../../types/piece';
 import { pieceTestId } from '../utils/piece';
@@ -35,6 +36,11 @@ const InitialPuzzlePiece = ({
 }) => {
   const { selectedPiece, setSelectedPiece } = useSelectedPiece();
   const { cuttingPieceId } = useCuttingPiece();
+  const { revealedIds } = useCutGridReveal();
+  // Show the grid while this piece is being cut, and on the fresh halves until
+  // they've finished separating (then it fades out via the cell border transition).
+  const revealGrid =
+    cuttingPieceId === piece.id || revealedIds.has(piece.id);
   const [scope, animate] = useAnimate();
   const { updateDimensions } = usePiecesInPlay();
   const { attributes, listeners, setNodeRef, isDragging } = useDraggable({
@@ -145,6 +151,7 @@ const InitialPuzzlePiece = ({
           isSelected={isSelected}
           isExample={isExample}
           showDimensions={!isExample}
+          revealGrid={revealGrid}
         />
         {combineFade && !fadeDone ? (
           <CombineColorFade
