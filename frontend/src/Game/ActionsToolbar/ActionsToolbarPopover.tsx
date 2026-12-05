@@ -4,12 +4,14 @@ import * as Popover from '@radix-ui/react-popover';
 import styled from 'styled-components';
 import { usePiecesInPlay } from '../../context/PiecesInPlay';
 import { useCuttingPiece } from '../../context/CuttingPiece';
-import { canSplit } from '../utils/piece';
+import { canSplit, isSample } from '../utils/piece';
 import { useCurrentPiece } from '../../hooks/useCurrentPiece';
 import AnimatedLottieIcon from '../../components/AnimatedLottieIcon';
 import rotateToolAnimation from '../../assets/icons-animation/rotate-tool.json';
-import horizontalStretchAnimation from '../../assets/icons-animation/horizontal-stretch-tool.json';
-import verticalStretchAnimation from '../../assets/icons-animation/vertical-stretch-tool.json';
+// Double/halve (stretch) tools temporarily disabled — toolbar shows only rotate
+// and cut for now. Re-enable these imports with the buttons below to restore them.
+// import horizontalStretchAnimation from '../../assets/icons-animation/horizontal-stretch-tool.json';
+// import verticalStretchAnimation from '../../assets/icons-animation/vertical-stretch-tool.json';
 import cutAnimation from '../../assets/icons-animation/cut-tool.json';
 import combineAnimation from '../../assets/icons-animation/combine-tool.json';
 import Hotjar from '@hotjar/browser';
@@ -18,6 +20,7 @@ import { useLevelStatus } from '../../hooks/useLevelStatus';
 import { usePieceStabilitySetter } from '../../hooks/usePieceStabilitySetter';
 import { useGameProgress } from '../../context/GameProgress';
 import { useCurrentLevel } from '../../context/CurrentLevel';
+import levels from '../levels.json' with { type: 'json' };
 
 function ActionsToolbarPopover({
   children,
@@ -26,7 +29,7 @@ function ActionsToolbarPopover({
   children: React.ReactElement;
   runRotationAnimation: any;
 }) {
-  const { updateDimensions, movePiece } = usePiecesInPlay();
+  const { updateDimensions, movePiece, piecesInPlay } = usePiecesInPlay();
   const currentPiece = useCurrentPiece();
   const showTooltips = false;
   const { updateLocationAndBoardSquares } = usePieceLocationHandler();
@@ -39,63 +42,65 @@ function ActionsToolbarPopover({
   // can't be rotated or stretched to break and re-make the solution (which
   // would skip the LevelCompleteModal). Resetting the level unlocks it again.
   const isLevelLocked = isLevelCompleted(currentLevel);
-  function handleHorizontalStretch() {
-    Hotjar.event('double width attempt');
-    if (!currentPiece) {
-      return;
-    }
-    const isOnBoard =
-      !!currentPiece.location &&
-      currentPiece.location !== 'instructions' &&
-      /^\(\d+,\d+\)$/.test(currentPiece.location);
-    const stretchIsPossible = Number.isInteger(currentPiece.height / 2);
-    if (stretchIsPossible) {
-      const newHeight = currentPiece.height / 2;
-      const newWidth = currentPiece.width * 2;
-      if (isOnBoard) {
-        updateLocationAndBoardSquares(
-          currentPiece,
-          newWidth,
-          newHeight,
-          movePiece
-        );
-      }
-      updateDimensions(currentPiece.id, newWidth, newHeight);
-      updateStabilityAllPieces();
-      checkAndHandleLevelStatus();
-      incrementMoves(currentLevel);
-      Hotjar.event('double width successfully');
-    }
-  }
+  // Double/halve (stretch) handlers temporarily disabled — toolbar shows only
+  // rotate and cut for now. Re-enable with the buttons below to restore them.
+  // function handleHorizontalStretch() {
+  //   Hotjar.event('double width attempt');
+  //   if (!currentPiece) {
+  //     return;
+  //   }
+  //   const isOnBoard =
+  //     !!currentPiece.location &&
+  //     currentPiece.location !== 'instructions' &&
+  //     /^\(\d+,\d+\)$/.test(currentPiece.location);
+  //   const stretchIsPossible = Number.isInteger(currentPiece.height / 2);
+  //   if (stretchIsPossible) {
+  //     const newHeight = currentPiece.height / 2;
+  //     const newWidth = currentPiece.width * 2;
+  //     if (isOnBoard) {
+  //       updateLocationAndBoardSquares(
+  //         currentPiece,
+  //         newWidth,
+  //         newHeight,
+  //         movePiece
+  //       );
+  //     }
+  //     updateDimensions(currentPiece.id, newWidth, newHeight);
+  //     updateStabilityAllPieces();
+  //     checkAndHandleLevelStatus();
+  //     incrementMoves(currentLevel);
+  //     Hotjar.event('double width successfully');
+  //   }
+  // }
 
-  function handleVerticalStretch() {
-    if (!currentPiece) {
-      return;
-    }
-    Hotjar.event('double height attempt');
-    const stretchIsPossible = Number.isInteger(currentPiece.width / 2);
-    if (stretchIsPossible) {
-      const newHeight = currentPiece.height * 2;
-      const newWidth = currentPiece.width / 2;
-      const isOnBoard =
-        !!currentPiece.location &&
-        currentPiece.location !== 'instructions' &&
-        /^\(\d+,\d+\)$/.test(currentPiece.location);
-      if (isOnBoard) {
-        updateLocationAndBoardSquares(
-          currentPiece,
-          newWidth,
-          newHeight,
-          movePiece
-        );
-      }
-      updateDimensions(currentPiece.id, newWidth, newHeight);
-      Hotjar.event('double height successfully');
-      updateStabilityAllPieces();
-      checkAndHandleLevelStatus();
-      incrementMoves(currentLevel);
-    }
-  }
+  // function handleVerticalStretch() {
+  //   if (!currentPiece) {
+  //     return;
+  //   }
+  //   Hotjar.event('double height attempt');
+  //   const stretchIsPossible = Number.isInteger(currentPiece.width / 2);
+  //   if (stretchIsPossible) {
+  //     const newHeight = currentPiece.height * 2;
+  //     const newWidth = currentPiece.width / 2;
+  //     const isOnBoard =
+  //       !!currentPiece.location &&
+  //       currentPiece.location !== 'instructions' &&
+  //       /^\(\d+,\d+\)$/.test(currentPiece.location);
+  //     if (isOnBoard) {
+  //       updateLocationAndBoardSquares(
+  //         currentPiece,
+  //         newWidth,
+  //         newHeight,
+  //         movePiece
+  //       );
+  //     }
+  //     updateDimensions(currentPiece.id, newWidth, newHeight);
+  //     Hotjar.event('double height successfully');
+  //     updateStabilityAllPieces();
+  //     checkAndHandleLevelStatus();
+  //     incrementMoves(currentLevel);
+  //   }
+  // }
 
   // Enter "cut mode" for the selected piece: the CutOverlay then lets the player
   // place and rotate a cut line and confirm the split. The actual split happens
@@ -106,14 +111,29 @@ function ActionsToolbarPopover({
     setCuttingPieceId(currentPiece.id);
   }
 
-  const horizontalStretchDisabled =
-    currentPiece?.height == null || currentPiece.height % 2 !== 0;
-  const verticalStretchDisabled =
-    currentPiece?.width == null || currentPiece.width % 2 !== 0;
+  // Double/halve (stretch) tools temporarily disabled — see buttons below.
+  // const horizontalStretchDisabled =
+  //   currentPiece?.height == null || currentPiece.height % 2 !== 0;
+  // const verticalStretchDisabled =
+  //   currentPiece?.width == null || currentPiece.width % 2 !== 0;
   const rotateDisabled = currentPiece == null;
+  // Cutting adds one piece, so it's blocked once the level's piece budget is
+  // full (issue #143). Combining two pieces brings the count back under the max
+  // and re-enables it. Count only playable puzzle pieces (exclude the sample).
+  const piecesInUse = piecesInPlay.filter(
+    piece => piece.kind === 'puzzle'
+  ).length;
+  const maxPieces =
+    levels[currentLevel].maxPieces ?? levels[currentLevel].pieces.length;
+  const atMaxPieces = piecesInUse >= maxPieces;
+  // The How to Play sample piece should always let the player try the cut tool,
+  // so it's never disabled by the piece budget or the puzzle-only canSplit check.
+  const isSamplePiece = currentPiece != null && isSample(currentPiece);
   // A piece can be cut only if it's a puzzle piece with at least one side >= 2
-  // (so there's a whole-unit boundary to cut along).
-  const cutDisabled = currentPiece == null || !canSplit(currentPiece);
+  // (so there's a whole-unit boundary to cut along) and the piece budget isn't full.
+  const cutDisabled = isSamplePiece
+    ? false
+    : currentPiece == null || !canSplit(currentPiece) || atMaxPieces;
   return (
     <Popover.Root {...(isLevelLocked ? { open: false } : {})}>
       <Popover.Trigger asChild>{children}</Popover.Trigger>
@@ -136,6 +156,9 @@ function ActionsToolbarPopover({
                 />
               </IconButton>
             </Tooltip>
+            {/* Double/halve (stretch) tools temporarily disabled — toolbar
+                shows only rotate and cut for now. Uncomment to restore (also
+                re-enable the handlers, disabled flags, and imports above).
             <Tooltip
               placement="bottom"
               title={
@@ -180,11 +203,16 @@ function ActionsToolbarPopover({
                 />
               </IconButton>
             </Tooltip>
+            */}
             <Tooltip
               placement="bottom"
               title={
-                !showTooltips
-                  ? ''
+                !showTooltips || isSamplePiece
+                  ? isSamplePiece && showTooltips
+                    ? 'Cut into two rectangles'
+                    : ''
+                  : atMaxPieces
+                  ? 'Disabled because the maximum number of pieces has been reached'
                   : cutDisabled
                   ? 'Disabled because this piece is too small to cut'
                   : 'Cut into two rectangles'

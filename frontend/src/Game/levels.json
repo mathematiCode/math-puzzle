@@ -90,6 +90,35 @@
     ]
   },
   {
+    "id": 20,
+    "dimensions": { "width": 5, "height": 3 },
+    "maxPieces": 1,
+    "boardSections": [
+      [{ "x": 0, "y": 0, "width": 5, "height": 3, "valid": true }]
+    ],
+    "pieces": [
+      { "width": 5, "height": 1 },
+      { "width": 5, "height": 2 }
+    ]
+  },
+  {
+    "id": 19,
+    "dimensions": { "width": 8, "height": 6 },
+    "maxPieces": 3,
+    "boardSections": [
+      [{ "x": 0, "y": 0, "width": 8, "height": 3, "valid": true }],
+      [
+        { "x": 0, "y": 3, "width": 6, "height": 3, "valid": false },
+        { "x": 6, "y": 3, "width": 2, "height": 3, "valid": true }
+      ]
+    ],
+    "pieces": [
+      { "width": 6, "height": 4 },
+      { "width": 2, "height": 1 },
+      { "width": 2, "height": 2 }
+    ]
+  },
+  {
     "id": 4,
     "dimensions": { "width": 7, "height": 8 },
     "maxPieces": 6,
