@@ -2,6 +2,7 @@
   {
     "id": 1,
     "dimensions": { "width": 5, "height": 6 },
+    "maxPieces": 4,
     "boardSections": [
       [
         {
@@ -25,6 +26,7 @@
   {
     "id": 2,
     "dimensions": { "width": 7, "height": 6 },
+    "maxPieces": 5,
     "boardSections": [
       [
         {
@@ -49,6 +51,7 @@
   {
     "id": 3,
     "dimensions": { "width": 7, "height": 7 },
+    "maxPieces": 5,
     "boardSections": [
       [
         {
@@ -71,6 +74,7 @@
   {
     "id": 4,
     "dimensions": { "width": 7, "height": 8 },
+    "maxPieces": 6,
     "boardSections": [
       [
         {
@@ -97,6 +101,7 @@
   {
     "id": 5,
     "dimensions": { "width": 7, "height": 8 },
+    "maxPieces": 9,
     "boardSections": [
       [{ "x": 0, "y": 0, "width": 7, "height": 8, "valid": true }]
     ],
@@ -114,6 +119,7 @@
   {
     "id": 6,
     "dimensions": { "width": 15, "height": 14 },
+    "maxPieces": 9,
     "boardSections": [
       [
         {
@@ -141,6 +147,7 @@
   {
     "id": 7,
     "dimensions": { "width": 10, "height": 11 },
+    "maxPieces": 7,
     "boardSections": [
       [
         {
@@ -166,6 +173,7 @@
   {
     "id": 8,
     "dimensions": { "width": 18, "height": 12 },
+    "maxPieces": 9,
     "boardSections": [
       [
         {
@@ -193,6 +201,7 @@
   {
     "id": 9,
     "dimensions": { "width": 11, "height": 8 },
+    "maxPieces": 6,
     "boardSections": [
       [
         {
@@ -223,6 +232,7 @@
   {
     "id": 10,
     "dimensions": { "width": 10, "height": 10 },
+    "maxPieces": 6,
     "boardSections": [
       [
         {
@@ -269,6 +279,7 @@
   {
     "id": 11,
     "dimensions": { "width": 10, "height": 14 },
+    "maxPieces": 13,
     "boardSections": [
       [
         {
@@ -322,6 +333,7 @@
   {
     "id": 12,
     "dimensions": { "width": 17, "height": 19 },
+    "maxPieces": 17,
     "boardSections": [
       [
         {
@@ -385,6 +397,7 @@
   {
     "id": 13,
     "dimensions": { "width": 20, "height": 20 },
+    "maxPieces": 16,
     "boardSections": [
       [
         {
@@ -417,6 +430,7 @@
   {
     "id": 14,
     "dimensions": { "width": 16, "height": 18 },
+    "maxPieces": 15,
     "boardSections": [
       [
         {
@@ -480,6 +494,7 @@
   {
     "id": 15,
     "dimensions": { "width": 20, "height": 20 },
+    "maxPieces": 16,
     "boardSections": [
       [
         {
@@ -512,6 +527,7 @@
   {
     "id": 16,
     "dimensions": { "width": 14, "height": 14 },
+    "maxPieces": 13,
     "boardSections": [
       [
         {

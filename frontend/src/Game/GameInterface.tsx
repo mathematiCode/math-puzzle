@@ -5,6 +5,7 @@ import PieceOverlay from './PuzzlePieces/PieceOverlay';
 import PiecePreview from './PuzzlePieces/PiecePreview';
 import { CombineCandidate } from './utils/combineDetection';
 import Board from './Board/Board';
+import MaxPiecesIndicator from './MaxPiecesIndicator';
 import PlacedPieces from './PlacedPieces';
 import DragAndDropArea from './DragAndDropArea';
 import LevelControls from './LevelControls';
@@ -74,6 +75,15 @@ function Game() {
  // const { handleLevelCheck } = useLevelCompletion();
   const { piecesInPlay } = usePiecesInPlay();
   const { resetCurrentLevel } = useResetLevel();
+  // Number of playable puzzle pieces currently in use (tray + board), excluding
+  // the instructions sample piece. Dynamic: splitting raises it, combining
+  // lowers it. The allowed maximum per level is customizable in levels.json
+  // (issue #143).
+  const piecesInUse = piecesInPlay.filter(
+    piece => piece.kind === 'puzzle'
+  ).length;
+  const maxPieces =
+    levels[currentLevel].maxPieces ?? levels[currentLevel].pieces.length;
   const [isRotating, setIsRotating] = useState(false);
  // const [levelCompletedShown, setLevelCompletedShown] = useState(false);
   const levelCompletedShown = gameProgress[currentLevel].modalShown;
@@ -124,44 +134,50 @@ function Game() {
             );
           })}
               </PiecesContainer>
-        <BoardWrapper data-testid='board-wrapper' $showBanner={passedLevel && showLockBanner}>
-          <Board
-            dimensions={levels[currentLevel].dimensions}
-            boardSections={levels[currentLevel].boardSections}
-          />
-          <PlacedPieces
-            piecesInPlay={piecesInPlay}
-            isRotating={isRotating}
-            setIsRotating={setIsRotating}
-          />
-          {activePiece && previewLocation && !isRotating ? (
-            <PiecePreview piece={activePiece} location={previewLocation} />
-          ) : null}
-          {passedLevel ? (
-            <LockInteractionLayer
-              data-testid="level-locked-overlay"
-              aria-hidden="true"
-              onPointerDown={() => setShowLockBanner(true)}
+        <BoardWrapper data-testid='board-wrapper'>
+          <MaxPiecesIndicator current={piecesInUse} max={maxPieces} />
+          <BoardStack
+            data-testid='board-stack'
+            $showBanner={passedLevel && showLockBanner}
+          >
+            <Board
+              dimensions={levels[currentLevel].dimensions}
+              boardSections={levels[currentLevel].boardSections}
             />
-          ) : null}
-          {passedLevel && showLockBanner ? (
-            <LockBadge
-              type="button"
-              onClick={handleResetLevel}
-              aria-label="Level complete and locked. Reset this level to play again."
-              title="Reset this level to play again"
-            >
-              <LockBadgeTitle>
-                <Lock aria-hidden="true" />
-                <span>Level Complete</span>
-              </LockBadgeTitle>
-              <Divider aria-hidden="true" />
-              <LockBadgeAction>
-                <RotateCcw aria-hidden="true" />
-                <span>Reset to play again</span>
-              </LockBadgeAction>
-            </LockBadge>
-          ) : null}
+            <PlacedPieces
+              piecesInPlay={piecesInPlay}
+              isRotating={isRotating}
+              setIsRotating={setIsRotating}
+            />
+            {activePiece && previewLocation && !isRotating ? (
+              <PiecePreview piece={activePiece} location={previewLocation} />
+            ) : null}
+            {passedLevel ? (
+              <LockInteractionLayer
+                data-testid="level-locked-overlay"
+                aria-hidden="true"
+                onPointerDown={() => setShowLockBanner(true)}
+              />
+            ) : null}
+            {passedLevel && showLockBanner ? (
+              <LockBadge
+                type="button"
+                onClick={handleResetLevel}
+                aria-label="Level complete and locked. Reset this level to play again."
+                title="Reset this level to play again"
+              >
+                <LockBadgeTitle>
+                  <Lock aria-hidden="true" />
+                  <span>Level Complete</span>
+                </LockBadgeTitle>
+                <Divider aria-hidden="true" />
+                <LockBadgeAction>
+                  <RotateCcw aria-hidden="true" />
+                  <span>Reset to play again</span>
+                </LockBadgeAction>
+              </LockBadge>
+            ) : null}
+          </BoardStack>
               </BoardWrapper>
         {activePiece && !isRotating ? (
           <DragOverlay
@@ -221,18 +237,34 @@ export const Main = styled.main<{ $isRotating?: boolean }>`
 }
 `;
 
-export const BoardWrapper = styled.div<{ $showBanner?: boolean }>`
-  display: grid;
-  grid-area: 1fr;
+export const BoardWrapper = styled.div`
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 12px;
   width: min-content;
-  /* While the lock banner is showing, reserve space above the board so it sits
-     entirely above the board without covering any pieces. */
-  padding-top: ${({ $showBanner }) => ($showBanner ? '68px' : '15px')};
-  position: relative;
-  isolation: isolate;
+  padding-top: 15px;
 
   @media (max-width: 750px) {
-    padding-top: ${({ $showBanner }) => ($showBanner ? '58px' : '15px')};
+    gap: 8px;
+  }
+`;
+
+// Holds the board plus everything that overlays it (placed pieces, drag
+// preview, lock layer/badge). Kept as its own positioned, isolated stacking
+// context so the overlays line up with the board, now that the "Maximum Pieces"
+// counter sits above it in BoardWrapper (issue #143).
+export const BoardStack = styled.div<{ $showBanner?: boolean }>`
+  display: grid;
+  width: min-content;
+  position: relative;
+  isolation: isolate;
+  /* While the lock banner is showing, reserve space above the board so it sits
+     entirely above the board without covering any pieces. */
+  padding-top: ${({ $showBanner }) => ($showBanner ? '53px' : '0')};
+
+  @media (max-width: 750px) {
+    padding-top: ${({ $showBanner }) => ($showBanner ? '43px' : '0')};
   }
 `;
 
