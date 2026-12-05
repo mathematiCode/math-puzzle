@@ -25,8 +25,9 @@ const BoardLabel = styled(LabelChip)`
   border-radius: 0;
 `;
 
-// Gap between the board edge and the label.
-const OUT = '3px';
+// Gap between the board edge and the label, scaling a little with cell size
+// (3px more than the original floor, so at least 10px).
+const OUT = 'calc(max(7px, calc(var(--sizeOfEachUnit) * 0.14)) + 3px)';
 
 function transformForSide(side: PerimeterSide): string {
   // Nudge each label just outside its edge (board is on the inward side).
