@@ -5,7 +5,11 @@ import {
   CurrentLevelContextType,
 } from './CurrentLevel';
 import { Piece } from '../types/piece';
-import { createInitialPieces, isSample } from '../Game/utils/piece';
+import {
+  createInitialPieces,
+  createSamplePiece,
+  isSample,
+} from '../Game/utils/piece';
 import Hotjar from '@hotjar/browser';
 
 export interface PiecesInPlayContextType {
@@ -19,6 +23,7 @@ export interface PiecesInPlayContextType {
     combined: Piece
   ) => void;
   resetPieces: () => void;
+  resetSamplePiece: () => void;
   setPiecesForNewLevel: (newPieces?: Piece[]) => void;
   setPieceStability: (pieceId: string, isStable: boolean) => void;
   resetStabilityOfAllPieces: () => void;
@@ -128,6 +133,17 @@ export function PiecesInPlayProvider({
     setPiecesInPlay(newPieces || initialPieces);
   }
 
+  // Restore the How to Play sample piece to a single fresh 3x2 piece, discarding
+  // any changes made while trying out the tools (rotate/cut can leave it resized
+  // or split into several sample-kind pieces). Leaves the real puzzle pieces
+  // untouched. Called when the instructions modal closes.
+  function resetSamplePiece() {
+    setPiecesInPlay(prevPieces => [
+      createSamplePiece(),
+      ...prevPieces.filter(piece => !isSample(piece)),
+    ]);
+  }
+
   function setPieceStability(pieceId: string, isStable: boolean) {
     const piece = piecesInPlay.find(piece => piece.id === pieceId);
     if (!piece) {
@@ -161,6 +177,7 @@ export function PiecesInPlayProvider({
         splitPiece,
         combinePieces,
         resetPieces,
+        resetSamplePiece,
         setPiecesForNewLevel,
         setPieceStability,
         resetStabilityOfAllPieces,

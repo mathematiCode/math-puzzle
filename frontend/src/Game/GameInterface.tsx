@@ -5,10 +5,12 @@ import PieceOverlay from './PuzzlePieces/PieceOverlay';
 import PiecePreview from './PuzzlePieces/PiecePreview';
 import { CombineCandidate } from './utils/combineDetection';
 import Board from './Board/Board';
+import MaxPiecesIndicator from './MaxPiecesIndicator';
 import PlacedPieces from './PlacedPieces';
 import DragAndDropArea from './DragAndDropArea';
 import LevelControls from './LevelControls';
 import LevelCompleteModal from './LevelComplete';
+import PieceLimitErrorModal from './PieceLimitError';
 import { motion } from 'motion/react';
 import styled from 'styled-components';
 import { DragOverlay } from '@dnd-kit/core';
@@ -17,8 +19,10 @@ import { Lock, RotateCcw } from 'lucide-react';
 import { useCurrentLevel } from '../context/CurrentLevel';
 import { useGameProgress } from '../context/GameProgress';
 import { usePiecesInPlay } from '../context/PiecesInPlay';
+import { useBoardSquares } from '../context/BoardSquares';
 import { useResetLevel } from '../hooks/useResetLevel';
 import { Piece } from '../types/piece';
+import { isSample } from './utils/piece';
 import { RETURN_TO_CONTAINER_DURATION } from './utils/utilities';
 
 function Game() {
@@ -72,10 +76,20 @@ function Game() {
   const { gameProgress, isLevelCompleted, setModalShown } = useGameProgress();
  // const { handleLevelCheck } = useLevelCompletion();
   const { piecesInPlay } = usePiecesInPlay();
+  const { checkIfPassedLevel } = useBoardSquares();
   const { resetCurrentLevel } = useResetLevel();
+  // Number of playable puzzle pieces currently in use (tray + board), excluding
+  // the instructions sample piece. Dynamic: splitting raises it, combining
+  // lowers it. The allowed maximum per level is customizable in levels.json
+  // (issue #143).
+  const piecesInUse = piecesInPlay.filter(
+    piece => piece.kind === 'puzzle'
+  ).length;
+  const maxPieces =
+    levels[currentLevel].maxPieces ?? levels[currentLevel].pieces.length;
   const [isRotating, setIsRotating] = useState(false);
  // const [levelCompletedShown, setLevelCompletedShown] = useState(false);
-  const levelCompletedShown = gameProgress[currentLevel].modalShown;
+  const levelCompletedShown = gameProgress[currentLevel]?.modalShown ?? false;
   const passedLevel = isLevelCompleted(currentLevel);
   // The lock banner only appears once the player tries to move a piece on an
   // already-completed level; it stays hidden otherwise. Reset whenever the
@@ -84,6 +98,24 @@ function Game() {
   useEffect(() => {
     setShowLockBanner(false);
   }, [currentLevel]);
+
+  // The player covered the whole board but used more pieces than the level's
+  // maximum, so the level didn't pass (see useLevelStatus). Show an error that
+  // explains why and hints at combining pieces (issue #143). Dismissible; the
+  // dismissal resets once the error condition clears or the level changes so it
+  // can appear again next time they overfill.
+  const boardFilled = checkIfPassedLevel();
+  const overPieceLimit = piecesInUse > maxPieces;
+  const [pieceLimitErrorDismissed, setPieceLimitErrorDismissed] =
+    useState(false);
+  useEffect(() => {
+    if (!(boardFilled && overPieceLimit)) setPieceLimitErrorDismissed(false);
+  }, [boardFilled, overPieceLimit]);
+  useEffect(() => {
+    setPieceLimitErrorDismissed(false);
+  }, [currentLevel]);
+  const showPieceLimitError =
+    boardFilled && overPieceLimit && !passedLevel && !pieceLimitErrorDismissed;
 
   const handleCloseModal = () => {
     setModalShown(currentLevel);
@@ -110,6 +142,9 @@ function Game() {
         <PiecesContainer data-testid='pieces-container' $currentLevel={currentLevel} $isRotating={isRotating} key={currentLevel}>
           {piecesInPlay.map((piece: Piece) => {
             if (piece.location != null) return null;
+            // The instructions sample piece (and any halves from cutting it in
+            // the How to Play modal) never belong in the tray.
+            if (isSample(piece)) return null;
             return (
               <InitialPuzzlePiece
                 piece={piece}
@@ -123,27 +158,34 @@ function Game() {
             );
           })}
               </PiecesContainer>
-        <BoardWrapper data-testid='board-wrapper' $showBanner={passedLevel && showLockBanner}>
-          <Board
-            dimensions={levels[currentLevel].dimensions}
-            boardSections={levels[currentLevel].boardSections}
-          />
-          <PlacedPieces
-            piecesInPlay={piecesInPlay}
-            isRotating={isRotating}
-            setIsRotating={setIsRotating}
-          />
-          {activePiece && previewLocation && !isRotating ? (
-            <PiecePreview piece={activePiece} location={previewLocation} />
-          ) : null}
-          {passedLevel ? (
-            <LockInteractionLayer
-              data-testid="level-locked-overlay"
-              aria-hidden="true"
-              onPointerDown={() => setShowLockBanner(true)}
+        <BoardWrapper data-testid='board-wrapper'>
+          <MaxPiecesIndicator current={piecesInUse} max={maxPieces} />
+          <BoardStack data-testid='board-stack'>
+            <Board
+              dimensions={levels[currentLevel].dimensions}
+              boardSections={levels[currentLevel].boardSections}
             />
-          ) : null}
-          {passedLevel && showLockBanner ? (
+            <PlacedPieces
+              piecesInPlay={piecesInPlay}
+              isRotating={isRotating}
+              setIsRotating={setIsRotating}
+            />
+            {activePiece && previewLocation && !isRotating ? (
+              <PiecePreview piece={activePiece} location={previewLocation} />
+            ) : null}
+            {passedLevel ? (
+              <LockInteractionLayer
+                data-testid="level-locked-overlay"
+                aria-hidden="true"
+                onPointerDown={() => setShowLockBanner(true)}
+              />
+            ) : null}
+          </BoardStack>
+              </BoardWrapper>
+        {/* Once a completed level is tapped, the "Level Complete / Reset"
+            banner appears overlaid on the (now empty) tray area on the left. */}
+        {passedLevel && showLockBanner ? (
+          <LockBadgeOverlay data-testid="level-locked-banner">
             <LockBadge
               type="button"
               onClick={handleResetLevel}
@@ -160,8 +202,8 @@ function Game() {
                 <span>Reset to play again</span>
               </LockBadgeAction>
             </LockBadge>
-          ) : null}
-              </BoardWrapper>
+          </LockBadgeOverlay>
+        ) : null}
         {activePiece && !isRotating ? (
           <DragOverlay
             modifiers={[combineSnapModifier]}
@@ -186,6 +228,12 @@ function Game() {
           completed={passedLevel}
           levelCompletedShown={levelCompletedShown}
           onClose={handleCloseModal}
+        />
+        <PieceLimitErrorModal
+          open={showPieceLimitError}
+          current={piecesInUse}
+          max={maxPieces}
+          onClose={() => setPieceLimitErrorDismissed(true)}
         />
         </>
   );
@@ -220,19 +268,34 @@ export const Main = styled.main<{ $isRotating?: boolean }>`
 }
 `;
 
-export const BoardWrapper = styled.div<{ $showBanner?: boolean }>`
-  display: grid;
-  grid-area: 1fr;
+export const BoardWrapper = styled.div`
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 12px;
   width: min-content;
-  /* Reserve space above the board so the top-edge dimension labels (which sit
-     just outside the board) aren't clipped by Main's overflow. When the lock
-     banner is showing it needs even more room so it clears the board. */
-  padding-top: ${({ $showBanner }) => ($showBanner ? '68px' : '42px')};
-  position: relative;
-  isolation: isolate;
+  padding-top: 15px;
 
   @media (max-width: 750px) {
-    padding-top: ${({ $showBanner }) => ($showBanner ? '58px' : '30px')};
+    gap: 8px;
+  }
+`;
+
+// Holds the board plus everything that overlays it (placed pieces, drag
+// preview, dimension labels, lock layer/badge). Kept as its own positioned,
+// isolated stacking context so the overlays line up with the board, now that the
+// "Maximum Pieces" counter sits above it in BoardWrapper (issue #143).
+export const BoardStack = styled.div`
+  display: grid;
+  width: min-content;
+  position: relative;
+  isolation: isolate;
+  /* Reserve space above the board so the top-edge dimension labels (which sit
+     just outside the board, issue #57) aren't clipped by Main's overflow. */
+  padding-top: 34px;
+
+  @media (max-width: 750px) {
+    padding-top: 26px;
   }
 `;
 
@@ -246,40 +309,57 @@ const LockInteractionLayer = styled.div`
   cursor: not-allowed;
 `;
 
-// Clickable "level locked" indicator shown once a level is completed. It sits
-// in reserved space entirely above the board (never covering any pieces),
-// horizontally centered; clicking it resets the level so the pieces can be
-// moved again. Pieces are already drag-locked, so this is the in-context way to
-// unlock, mirroring the Reset Game button.
-export const LockBadge = styled.button`
+// Overlay that holds the "level locked" banner, spanning the left column where
+// the tray of pieces sits. Once a level is completed the tray is empty, so the
+// banner sits on top of that space, centered. Click-through everywhere except
+// the banner itself.
+const LockBadgeOverlay = styled.div`
   position: absolute;
   top: 0;
-  left: 50%;
-  transform: translateX(-50%);
-  z-index: 10;
+  left: 0;
+  right: 40%;
+  height: 65vh;
   display: flex;
   align-items: center;
-  gap: 14px;
-  padding: 10px 24px;
+  justify-content: center;
+  pointer-events: none;
+  z-index: 20;
+
+  @media (max-width: 750px) {
+    right: 0;
+    height: 30%;
+  }
+`;
+
+// Clickable "level locked" indicator shown once a level is completed. Clicking
+// it resets the level so the pieces can be moved again. Pieces are already
+// drag-locked, so this is the in-context way to unlock, mirroring the Reset Game
+// button. Centered within LockBadgeOverlay (over the former tray area).
+export const LockBadge = styled.button`
+  pointer-events: auto;
+  display: flex;
+  align-items: center;
+  gap: 20px;
+  padding: 18px 40px;
   border: none;
-  border-radius: 8px;
+  border-radius: 12px;
   background-color: hsl(38, 87%, 70%);
   color: black;
   font-weight: 600;
   line-height: 1;
   white-space: nowrap;
   cursor: pointer;
-  box-shadow: 0 0 10px 0 rgba(0, 0, 0, 0.5);
+  box-shadow: 0 0 14px 0 rgba(0, 0, 0, 0.5);
   animation: lockBadgeIn 0.2s ease-out;
 
   @keyframes lockBadgeIn {
     from {
       opacity: 0;
-      transform: translate(-50%, -6px);
+      transform: translateY(-6px);
     }
     to {
       opacity: 1;
-      transform: translate(-50%, 0);
+      transform: translateY(0);
     }
   }
 
@@ -287,7 +367,7 @@ export const LockBadge = styled.button`
     background-color: hsl(38, 87%, 76%);
   }
   &:active {
-    transform: translateX(-50%) scale(0.98);
+    transform: scale(0.98);
   }
   &:focus-visible {
     outline: 3px solid hsl(200, 80%, 50%);
@@ -299,27 +379,27 @@ export const LockBadge = styled.button`
   }
 
   @media (max-width: 750px) {
-    gap: 10px;
-    padding: 8px 14px;
+    gap: 14px;
+    padding: 14px 22px;
   }
 `;
 
 const LockBadgeTitle = styled.span`
   display: flex;
   align-items: center;
-  gap: 10px;
-  font-size: 1.05rem;
+  gap: 14px;
+  font-size: 22px;
 
   svg {
-    width: 20px;
-    height: 20px;
+    width: 26px;
+    height: 26px;
   }
 
   @media (max-width: 750px) {
-    font-size: 0.85rem;
+    font-size: 18px;
     svg {
-      width: 16px;
-      height: 16px;
+      width: 20px;
+      height: 20px;
     }
   }
 `;
@@ -327,20 +407,20 @@ const LockBadgeTitle = styled.span`
 const LockBadgeAction = styled.span`
   display: flex;
   align-items: center;
-  gap: 8px;
-  font-size: 0.95rem;
+  gap: 10px;
+  font-size: 20px;
   color: rgba(0, 0, 0, 0.7);
 
   svg {
-    width: 17px;
-    height: 17px;
+    width: 22px;
+    height: 22px;
   }
 
   @media (max-width: 750px) {
-    font-size: 0.78rem;
+    font-size: 16px;
     svg {
-      width: 14px;
-      height: 14px;
+      width: 18px;
+      height: 18px;
     }
   }
 `;

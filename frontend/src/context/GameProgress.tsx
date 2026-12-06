@@ -1,4 +1,4 @@
-import { createContext, useContext, ReactNode } from 'react';
+import { createContext, useContext, useEffect, ReactNode } from 'react';
 import { Piece } from '../types/piece';
 import { getLevelsArray, getLevelId } from '../Game/utils/getLevelsArray';
 import Hotjar from '@hotjar/browser';
@@ -58,6 +58,26 @@ export function GameProgressProvider({ children }: { children: ReactNode }) {
       defaultValue: initialGameProgress,
     }
   );
+
+  // Reconcile a gameProgress array saved by an older build against the current
+  // number of levels. When new levels are added to levels.json, a previously
+  // persisted array is shorter than the levels list, so gameProgress[level] is
+  // undefined for the new levels (crashing when e.g. .modalShown is read, and
+  // leaving completion/pieces/board snapshots with nowhere to be stored). Pad
+  // missing trailing entries (and trim any extras) while preserving existing
+  // progress, keeping each entry's level index in sync with its position.
+  useEffect(() => {
+    if (gameProgress.length === initialGameProgress.length) return;
+    setGameProgress(prev =>
+      initialGameProgress.map((fresh, index) => {
+        const existing = prev[index];
+        return existing ? { ...existing, level: index } : fresh;
+      })
+    );
+    // initialGameProgress is recomputed each render but its length is stable for
+    // a given levels.json; depend on the lengths so this runs only on mismatch.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [gameProgress.length, initialGameProgress.length]);
 
   function setLevelCompleted(level: number, pieces: Piece[]) {
     // Functional updater so this composes with a same-handler incrementMoves()
