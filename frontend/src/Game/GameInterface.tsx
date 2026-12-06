@@ -89,7 +89,7 @@ function Game() {
     levels[currentLevel].maxPieces ?? levels[currentLevel].pieces.length;
   const [isRotating, setIsRotating] = useState(false);
  // const [levelCompletedShown, setLevelCompletedShown] = useState(false);
-  const levelCompletedShown = gameProgress[currentLevel].modalShown;
+  const levelCompletedShown = gameProgress[currentLevel]?.modalShown ?? false;
   const passedLevel = isLevelCompleted(currentLevel);
   // The lock banner only appears once the player tries to move a piece on an
   // already-completed level; it stays hidden otherwise. Reset whenever the
