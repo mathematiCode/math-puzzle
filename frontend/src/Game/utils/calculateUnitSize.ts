@@ -1,3 +1,10 @@
+/**
+ * Shrink every board/piece a bit (10%) so there's room above the board for the
+ * "Maximum Pieces" counter (issue #143) without pushing the puzzle off-screen.
+ * Tweak this single factor to make the whole game larger or smaller.
+ */
+const BOARD_SCALE = 0.9;
+
 export function calculateUnitSize(
   windowWidth: number,
   windowHeight: number,
@@ -19,27 +26,31 @@ export function calculateUnitSize(
   if (windowWidth < 800) {
     return (
       Math.round(
-        600 / (numPieces + Math.max(largestHeight * 1.5, height) + width)
+        (600 * BOARD_SCALE) /
+          (numPieces + Math.max(largestHeight * 1.5, height) + width)
       ) - offset
     );
   }
   if (windowWidth < 1000) {
     return (
       Math.round(
-        850 / (numPieces + Math.max(largestHeight * 1.5, height) + width)
+        (850 * BOARD_SCALE) /
+          (numPieces + Math.max(largestHeight * 1.5, height) + width)
       ) - offset
     );
   }
   if (windowWidth < 1500) {
     return (
       Math.round(
-        1000 / (numPieces + Math.max(largestHeight * 1.5, height) + width)
+        (1000 * BOARD_SCALE) /
+          (numPieces + Math.max(largestHeight * 1.5, height) + width)
       ) - offset
     );
   } else {
     return (
       Math.round(
-        1200 / (numPieces + Math.max(largestHeight * 1.5, height) + width)
+        (1200 * BOARD_SCALE) /
+          (numPieces + Math.max(largestHeight * 1.5, height) + width)
       ) - offset
     );
   }

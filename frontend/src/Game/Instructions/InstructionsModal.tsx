@@ -56,15 +56,16 @@ const InstructionsModal = ({
   piecesInPlay: Piece[];
   setActivePiece: (piece: Piece) => void;
 }) => {
-  const { updateDimensions } = usePiecesInPlay();
+  const { resetSamplePiece } = usePiecesInPlay();
   const [isModalOpen, setIsModalOpen] = useState(false);
-  const samplePiece = piecesInPlay.find(isSample);
+  // There can be more than one sample piece at a time: trying out the Cut tool
+  // splits the sample into two halves. Render them all so the cut is visible.
+  const samplePieces = piecesInPlay.filter(isSample);
   const closeModal = () => {
     setIsModalOpen(false);
-    // Reset the example piece to its original dimensions.
-    if (samplePiece) {
-      updateDimensions(samplePiece.id, 3, 2);
-    }
+    // Restore the example to a single fresh 3x2 piece, undoing any rotate/cut the
+    // player did while trying out the tools.
+    resetSamplePiece();
   };
 
   return (
@@ -96,28 +97,22 @@ const InstructionsModal = ({
               You can use any of the tools below to transform the pieces as
               needed.
             </StyledLi>
-            <StyledLi>
-              Fractional side lengths are not supported so sometimes the tools
-              will be disabled if halving is not possible.
-            </StyledLi>
           </ul>
 
           <StyledH2>The Tools</StyledH2>
           <MathematicalToolsRow />
-          <StyledParagraph>
-            Although some tools are not available yet, it is still possible to
-            pass all levels. Most if not all of them have several different
-            solutions.
-          </StyledParagraph>
           <StyledH2>Try out the tools by clicking the piece below. </StyledH2>
           <StyledDiv>
             <ErrorBoundary>
-              <SamplePiece
-                piece={samplePiece ?? piecesInPlay[0]}
-                isRotating={isRotating}
-                setIsRotating={setIsRotating}
-                setActivePiece={setActivePiece}
-              />
+              {samplePieces.map(sample => (
+                <SamplePiece
+                  key={sample.id}
+                  piece={sample}
+                  isRotating={isRotating}
+                  setIsRotating={setIsRotating}
+                  setActivePiece={setActivePiece}
+                />
+              ))}
             </ErrorBoundary>
           </StyledDiv>
         </div>
