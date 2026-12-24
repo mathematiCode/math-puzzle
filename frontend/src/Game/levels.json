@@ -1233,56 +1233,32 @@
     ],
     "pieces": [
       {
-        "width": 7,
-        "height": 8
-      },
-      {
-        "width": 5,
-        "height": 6
-      },
-      {
-        "width": 8,
-        "height": 4
-      },
-      {
-        "width": 3,
-        "height": 4
-      },
-      {
-        "width": 6,
+        "width": 13,
         "height": 2
       },
       {
-        "width": 8,
-        "height": 6
+        "width": 5,
+        "height": 3
       },
       {
         "width": 5,
-        "height": 5
-      },
-      {
-        "width": 9,
         "height": 4
       },
       {
-        "width": 3,
-        "height": 12
-      },
-      {
-        "width": 1,
-        "height": 10
-      },
-      {
-        "width": 8,
-        "height": 6
+        "width": 4,
+        "height": 7
       },
       {
         "width": 2,
+        "height": 6
+      },
+      {
+        "width": 5,
         "height": 2
       },
       {
-        "width": 8,
-        "height": 1
+        "width": 9,
+        "height": 5
       },
       {
         "width": 4,
@@ -1290,7 +1266,31 @@
       },
       {
         "width": 5,
-        "height": 3
+        "height": 2
+      },
+      {
+        "width": 5,
+        "height": 8
+      },
+      {
+        "width": 6,
+        "height": 6
+      },
+      {
+        "width": 5,
+        "height": 7
+      },
+      {
+        "width": 9,
+        "height": 5
+      },
+      {
+        "width": 5,
+        "height": 2
+      },
+      {
+        "width": 2,
+        "height": 20
       }
     ]
   },
