@@ -1,7 +1,6 @@
 import styled from 'styled-components';
 import AnimatedLottieIcon from '../../components/AnimatedLottieIcon';
 import rotateToolAnimation from '../../assets/icons-animation/rotate-tool.json';
-import horizontalStretchAnimation from '../../assets/icons-animation/horizontal-stretch-tool.json';
 import cutAnimation from '../../assets/icons-animation/cut-tool.json';
 import combineAnimation from '../../assets/icons-animation/combine-tool.json';
 
@@ -19,17 +18,6 @@ function MathematicalToolsRow() {
                 />
               </ToolIcon>
               <ToolTitle>Rotate</ToolTitle>
-            </ToolCard>
-          </ToolWrapper>
-          <ToolWrapper>
-            <ToolCard>
-              <ToolIcon>
-                <AnimatedLottieIcon
-                  animationData={horizontalStretchAnimation}
-                  size={45}
-                />
-              </ToolIcon>
-              <ToolTitle>Double & Halve</ToolTitle>
             </ToolCard>
           </ToolWrapper>
           <ToolWrapper>
